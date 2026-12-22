@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-brand-950: #003C2D;
+    --color-brand-900: #023C2E;
+    --color-brand-700: #026B4A;
+    --color-brand-600: #017D58;
+    --color-brand-mint: #D7F6E4;
+    --color-brand-mint-btn: #8DE2B6;
+    --color-surface: #F0F4FF;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+}
+
+@keyframes green-point-glow {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7), 0 0 6px 1px rgba(16, 185, 129, 0.55);
+        filter: brightness(1);
+    }
+    50% {
+        box-shadow: 0 0 0 5px rgba(52, 211, 153, 0), 0 0 12px 3px rgba(52, 211, 153, 0.95);
+        filter: brightness(1.3);
+    }
+}
+
+.green-point-light {
+    animation: green-point-glow 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .green-point-light {
+        animation: none;
+    }
+}
