@@ -116,6 +116,65 @@ test('seller can accept a reservation and either party can cancel to release it'
         ->and($listing->fresh()->status)->toBe('available');
 });
 
+test('both parties must confirm handover before an accepted order completes and its listings are sold', function () {
+    $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+    $buyer = User::factory()->create();
+    $seller = $listing->seller;
+
+    $this->actingAs($buyer)->post(route('orders.store'), orderPayload([$listing->id]));
+    $order = Order::query()->firstOrFail();
+    $this->actingAs($seller)->patch(route('orders.accept', $order));
+
+    $this->actingAs($buyer)
+        ->patch(route('orders.confirm-handover', $order))
+        ->assertRedirect(route('orders.show', $order));
+
+    expect($order->fresh()->status)->toBe('accepted')
+        ->and($order->fresh()->buyer_handover_confirmed_at)->not->toBeNull()
+        ->and($order->fresh()->seller_handover_confirmed_at)->toBeNull()
+        ->and($listing->fresh()->status)->toBe('reserved');
+
+    $this->actingAs($seller)
+        ->patch(route('orders.confirm-handover', $order))
+        ->assertRedirect(route('orders.show', $order));
+
+    expect($order->fresh()->status)->toBe('completed')
+        ->and($order->fresh()->seller_handover_confirmed_at)->not->toBeNull()
+        ->and($listing->fresh()->status)->toBe('sold');
+});
+
+test('a handover confirmation prevents cancelling and releasing the reservation', function () {
+    $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+    $buyer = User::factory()->create();
+    $this->actingAs($buyer)->post(route('orders.store'), orderPayload([$listing->id]));
+    $order = Order::query()->firstOrFail();
+    $this->actingAs($listing->seller)->patch(route('orders.accept', $order));
+    $this->actingAs($buyer)->patch(route('orders.confirm-handover', $order));
+
+    $this->actingAs($listing->seller)
+        ->patch(route('orders.cancel', $order))
+        ->assertSessionHasErrors('order');
+
+    expect($order->fresh()->status)->toBe('accepted')
+        ->and($listing->fresh()->status)->toBe('reserved');
+});
+
+test('reservation expiry keeps a listing reserved after either party records handover', function () {
+    $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+    $buyer = User::factory()->create();
+    $this->actingAs($buyer)->post(route('orders.store'), orderPayload([$listing->id]));
+    $order = Order::query()->firstOrFail();
+    $this->actingAs($listing->seller)->patch(route('orders.accept', $order));
+    $this->actingAs($buyer)->patch(route('orders.confirm-handover', $order));
+    $order->update(['expires_at' => now()->subMinute()]);
+
+    $this->artisan('orders:expire-reservations')->assertSuccessful();
+
+    expect($order->fresh()->status)->toBe('accepted')
+        ->and($order->fresh()->expires_at)->toBeNull()
+        ->and($listing->fresh()->status)->toBe('reserved');
+});
+
 test('expired reservation command releases pending listings', function () {
     $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
     $buyer = User::factory()->create();

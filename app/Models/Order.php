@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'buyer_note',
     'expires_at',
     'accepted_at',
+    'buyer_handover_confirmed_at',
+    'seller_handover_confirmed_at',
 ])]
 class Order extends Model
 {
@@ -29,6 +31,8 @@ class Order extends Model
             'subtotal_minor' => 'integer',
             'expires_at' => 'datetime',
             'accepted_at' => 'datetime',
+            'buyer_handover_confirmed_at' => 'datetime',
+            'seller_handover_confirmed_at' => 'datetime',
         ];
     }
 

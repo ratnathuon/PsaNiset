@@ -30,12 +30,26 @@ class ExpireOrderReservations extends Command
             ->pluck('id');
 
         $expiredCount = 0;
+        $refundPendingCount = 0;
 
         foreach ($expiredOrderIds as $orderId) {
-            DB::transaction(function () use ($orderId, &$expiredCount): void {
+            DB::transaction(function () use ($orderId, &$expiredCount, &$refundPendingCount): void {
                 $order = Order::query()->whereKey($orderId)->lockForUpdate()->first();
 
                 if (! $order || ! in_array($order->status, ['pending_seller', 'accepted'], true) || ! $order->expires_at?->isPast()) {
+                    return;
+                }
+
+                if ($order->buyer_handover_confirmed_at || $order->seller_handover_confirmed_at) {
+                    $order->update(['expires_at' => null]);
+
+                    return;
+                }
+
+                if ($order->payments()->where('status', 'paid')->exists()) {
+                    $order->update(['status' => 'refund_pending', 'expires_at' => null]);
+                    $refundPendingCount++;
+
                     return;
                 }
 
@@ -50,7 +64,7 @@ class ExpireOrderReservations extends Command
             });
         }
 
-        $this->info("Expired {$expiredCount} order reservation(s) and {$expiredPayments} payment attempt(s).");
+        $this->info("Expired {$expiredCount} order reservation(s), marked {$refundPendingCount} for refund, and expired {$expiredPayments} payment attempt(s).");
 
         return self::SUCCESS;
     }

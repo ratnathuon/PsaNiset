@@ -10,11 +10,13 @@
             'cancelled' => 'Cancelled',
             'expired' => 'Expired',
             'completed' => 'Completed',
+            'refund_pending' => 'Refund pending',
         ];
         $formatAmount = fn (?int $minor): string => $order->currency === 'KHR'
             ? '៛'.number_format($minor ?? 0)
             : '$'.number_format(($minor ?? 0) / 100, ($minor ?? 0) % 100 === 0 ? 0 : 2);
         $latestPayment = $order->payments->sortByDesc('id')->first();
+        $hasActivePendingPayment = $latestPayment?->status === 'pending' && $latestPayment->expires_at?->isFuture();
     @endphp
 
     <div
@@ -53,6 +55,18 @@
                 <p class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                     The seller has two hours to respond. Your reservation expires {{ $order->expires_at?->diffForHumans() }} if they do not accept.
                     Payment has not been collected.
+                </p>
+            @endif
+
+            @if ($order->status === 'refund_pending')
+                <p role="status" class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    Cancellation is waiting for the marketplace to process and confirm your refund. The listings remain reserved until the provider confirms the refund. Do not send another payment.
+                </p>
+            @endif
+
+            @if ($order->status === 'accepted' && ($order->buyer_handover_confirmed_at || $order->seller_handover_confirmed_at))
+                <p role="status" class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    One student confirmed the handover. The item remains reserved until the other student confirms. Contact marketplace support if you disagree about the handover.
                 </p>
             @endif
 
@@ -127,13 +141,43 @@
                             </button>
                         </form>
                     @endif
-                    <form method="POST" action="{{ route('orders.cancel', $order) }}" onsubmit="return confirm('Cancel this order and release its listings?');">
-                        @csrf
-                        @method('PATCH')
-                        <button type="submit" class="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                            Cancel order
-                        </button>
-                    </form>
+                    @if ($order->status === 'accepted')
+                        @php
+                            $isBuyer = $order->buyer_id === auth()->id();
+                            $myConfirmation = $isBuyer ? $order->buyer_handover_confirmed_at : $order->seller_handover_confirmed_at;
+                            $otherConfirmation = $isBuyer ? $order->seller_handover_confirmed_at : $order->buyer_handover_confirmed_at;
+                        @endphp
+                        <div class="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                            <h2 class="text-sm font-bold text-slate-900">Confirm the meetup handover</h2>
+                            <p class="mt-1 text-xs leading-relaxed text-slate-600">
+                                Confirm only after the item and payment or swap have changed hands. Both students must confirm before the listing is marked sold.
+                            </p>
+                            @if ($myConfirmation)
+                                <p role="status" class="mt-3 text-xs font-semibold text-emerald-800">You confirmed the handover. {{ $otherConfirmation ? 'Both confirmations are recorded.' : 'Waiting for the other student to confirm.' }}</p>
+                            @else
+                                <form method="POST" action="{{ route('orders.confirm-handover', $order) }}" class="mt-3">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="rounded-full bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900">
+                                        Confirm handover received
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
+                    @if ($hasActivePendingPayment)
+                        <p role="status" class="self-center text-xs text-amber-800">A PayWay attempt is still pending. Cancellation is available after its 30-minute window expires or PayWay reports its final status.</p>
+                    @elseif (! $order->buyer_handover_confirmed_at && ! $order->seller_handover_confirmed_at)
+                        <form method="POST" action="{{ route('orders.cancel', $order) }}" onsubmit="return confirm('{{ $latestPayment?->status === 'paid' ? 'Request cancellation and start refund processing? Listings will stay reserved until the refund is confirmed.' : 'Cancel this order and release its listings?' }}');">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                                {{ $latestPayment?->status === 'paid' ? 'Request cancellation and refund' : 'Cancel order' }}
+                            </button>
+                        </form>
+                    @else
+                        <p class="self-center text-xs text-amber-800">A handover has been confirmed by one party. Contact marketplace support if you need help resolving this order.</p>
+                    @endif
                 @endif
             </div>
         </section>

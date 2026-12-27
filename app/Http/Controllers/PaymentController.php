@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Listing;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\PayWayGateway;
@@ -41,6 +42,12 @@ class PaymentController extends Controller
             if ($lockedOrder->subtotal_minor <= 0) {
                 throw ValidationException::withMessages([
                     'payment' => 'Free and swap orders do not need online payment.',
+                ]);
+            }
+
+            if ($lockedOrder->payments()->where('status', 'paid')->exists()) {
+                throw ValidationException::withMessages([
+                    'payment' => 'This order already has a confirmed payment. Do not start another payment.',
                 ]);
             }
 
@@ -106,10 +113,6 @@ class PaymentController extends Controller
             return response('Unknown payment.', 404);
         }
 
-        if ($payment->status === 'paid') {
-            return response('OK', 200);
-        }
-
         try {
             $verification = $gateway->checkTransaction($transactionId);
         } catch (Throwable $exception) {
@@ -143,21 +146,41 @@ class PaymentController extends Controller
                     'reported_currency' => $reportedCurrency,
                 ]);
 
-                $payment->update(['status' => 'failed']);
+                DB::transaction(function () use ($payment): void {
+                    $lockedOrder = Order::query()->whereKey($payment->order_id)->lockForUpdate()->firstOrFail();
+                    $lockedPayment = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
+
+                    if (! in_array($lockedPayment->status, ['paid', 'refunded'], true)) {
+                        $lockedPayment->update(['status' => 'failed']);
+                    }
+                });
 
                 return response('Payment amount or currency mismatch.', 422);
             }
 
-            $payment->update([
-                'status' => 'paid',
-                'provider_reference' => $transaction['apv'] ?? null,
-                'paid_at' => now(),
-                'provider_payload' => [
-                    'payment_status' => $paymentStatus,
-                    'payment_type' => $payload['payment_type'] ?? null,
-                    'bank_ref' => $payload['bank_ref'] ?? null,
-                ],
-            ]);
+            DB::transaction(function () use ($payment, $transaction, $paymentStatus, $payload): void {
+                $lockedOrder = Order::query()->whereKey($payment->order_id)->lockForUpdate()->firstOrFail();
+                $lockedPayment = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
+
+                if ($lockedPayment->status === 'refunded') {
+                    return;
+                }
+
+                $lockedPayment->update([
+                    'status' => 'paid',
+                    'provider_reference' => $transaction['apv'] ?? null,
+                    'paid_at' => now(),
+                    'provider_payload' => [
+                        'payment_status' => $paymentStatus,
+                        'payment_type' => $payload['payment_type'] ?? null,
+                        'bank_ref' => $payload['bank_ref'] ?? null,
+                    ],
+                ]);
+
+                if (in_array($lockedOrder->status, ['cancelled', 'expired'], true)) {
+                    $lockedOrder->update(['status' => 'refund_pending', 'expires_at' => null]);
+                }
+            });
 
             return response('OK', 200);
         }
@@ -170,10 +193,32 @@ class PaymentController extends Controller
             default => 'pending',
         };
 
-        $payment->update([
-            'status' => $status,
-            'provider_payload' => ['payment_status' => $paymentStatus],
-        ]);
+        DB::transaction(function () use ($payment, $status, $paymentStatus): void {
+            $lockedOrder = Order::query()->whereKey($payment->order_id)->lockForUpdate()->firstOrFail();
+            $lockedPayment = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedPayment->status === 'paid' && $status !== 'refunded') {
+                return;
+            }
+
+            $lockedPayment->update([
+                'status' => $status,
+                'provider_payload' => ['payment_status' => $paymentStatus],
+            ]);
+
+            if ($status !== 'refunded') {
+                return;
+            }
+
+            if ($lockedOrder->status === 'refund_pending') {
+                $lockedOrder->update(['status' => 'cancelled']);
+
+                Listing::query()
+                    ->whereIn('id', $lockedOrder->items()->pluck('listing_id'))
+                    ->where('status', 'reserved')
+                    ->update(['status' => 'available', 'updated_at' => now()]);
+            }
+        });
 
         return response('OK', 200);
     }

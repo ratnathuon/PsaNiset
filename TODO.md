@@ -73,6 +73,7 @@ This plan turns the current marketplace prototype into a working student marketp
 - [x] Store meetup details and buyer/seller references on the order.
 - [x] Check out one seller and one currency group at a time; leave other cart groups in the cart.
 - [x] Add buyer and seller order views with state, items, meetup details, and clear next actions.
+- [x] Require buyer and seller handover confirmation before completing the order and marking listings sold.
 - [x] Replace the fake localStorage confirmation with an order page loaded from the server.
 
 **Done when:** refreshing or changing browsers doesn’t lose an order, and order totals are calculated on the server.
@@ -87,6 +88,7 @@ This plan turns the current marketplace prototype into a working student marketp
 - [x] Make callback handling idempotent and validate order, amount, currency, and provider transaction ID.
 - [x] Handle pending, paid, failed, expired, cancelled, and refunded states in the UI.
 - [x] Never mark an order paid from a browser redirect or button click alone.
+- [x] Keep paid-order cancellations in refund-pending state until PayWay confirms the refund.
 - [x] Keep cash-on-meetup available while online payment is configured.
 
 **Done when:** sandbox payments complete and fail safely, and the order page reflects server-verified payment status.

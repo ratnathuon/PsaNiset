@@ -79,10 +79,27 @@ test('PayWay remains disabled unless explicitly enabled and configured', functio
 
     $this->actingAs($buyer)
         ->post(route('payments.payway.start', $order))
-        ->assertRedirect(route('orders.show', $order))
         ->assertSessionHasErrors('payment');
 
     expect(Payment::query()->count())->toBe(0);
+});
+
+test('buyer cannot start another PayWay payment after one is confirmed', function () {
+    [$order, $buyer] = createAcceptedPayWayOrder($this);
+    $order->payments()->create([
+        'provider' => 'payway',
+        'provider_transaction_id' => 'PSN00000000000000090',
+        'status' => 'paid',
+        'amount_minor' => $order->subtotal_minor,
+        'currency' => $order->currency,
+        'paid_at' => now(),
+    ]);
+
+    $this->actingAs($buyer)
+        ->post(route('payments.payway.start', $order))
+        ->assertSessionHasErrors('payment');
+
+    expect($order->payments()->count())->toBe(1);
 });
 
 test('valid callback marks payment paid only after PayWay confirms matching amount and currency', function () {
@@ -170,14 +187,135 @@ test('duplicate callback for paid transaction is idempotent', function () {
         'currency' => 'USD',
         'paid_at' => now(),
     ]);
+    Http::fake([
+        '*check-transaction-2' => Http::response([
+            'status' => ['code' => '00'],
+            'data' => [
+                'payment_status_code' => 0,
+                'payment_status' => 'APPROVED',
+                'total_amount' => 9.0,
+                'original_currency' => 'USD',
+                'apv' => 'ABC123',
+            ],
+        ]),
+    ]);
     $payload = ['tran_id' => $payment->provider_transaction_id, 'status' => '0'];
 
     $this->postJson(route('payments.payway.callback'), $payload, [
         'X-PayWay-Hmac-Sha512' => payWaySignature($payload, 'test-payway-secret'),
     ])->assertOk();
 
-    Http::assertNothingSent();
+    Http::assertSentCount(1);
     expect($payment->fresh()->status)->toBe('paid');
+});
+
+test('a confirmed refund closes a refund-pending order and releases its listings', function () {
+    [$order, $buyer] = createAcceptedPayWayOrder($this);
+    $listing = $order->items()->firstOrFail()->listing;
+    $payment = $order->payments()->create([
+        'provider' => 'payway',
+        'provider_transaction_id' => 'PSN00000000000000091',
+        'status' => 'paid',
+        'amount_minor' => $order->subtotal_minor,
+        'currency' => $order->currency,
+        'paid_at' => now(),
+    ]);
+    $order->update(['status' => 'refund_pending', 'expires_at' => null]);
+    Http::fake([
+        '*check-transaction-2' => Http::response([
+            'status' => ['code' => '00'],
+            'data' => [
+                'payment_status_code' => 4,
+                'payment_status' => 'REFUNDED',
+            ],
+        ]),
+    ]);
+    $payload = ['tran_id' => $payment->provider_transaction_id, 'status' => '4'];
+
+    $this->actingAs($buyer)->postJson(route('payments.payway.callback'), $payload, [
+        'X-PayWay-Hmac-Sha512' => payWaySignature($payload, 'test-payway-secret'),
+    ])->assertOk();
+
+    expect($payment->fresh()->status)->toBe('refunded')
+        ->and($order->fresh()->status)->toBe('cancelled')
+        ->and($listing->fresh()->status)->toBe('available');
+});
+
+test('late PayWay success on a cancelled order moves it to refund pending', function () {
+    [$order] = createAcceptedPayWayOrder($this);
+    $listing = $order->items()->firstOrFail()->listing;
+    $payment = $order->payments()->create([
+        'provider' => 'payway',
+        'provider_transaction_id' => 'PSN00000000000000094',
+        'status' => 'expired',
+        'amount_minor' => $order->subtotal_minor,
+        'currency' => $order->currency,
+        'expires_at' => now()->subMinute(),
+    ]);
+    $order->update(['status' => 'cancelled', 'expires_at' => null]);
+    $listing->update(['status' => 'available']);
+    Http::fake([
+        '*check-transaction-2' => Http::response([
+            'status' => ['code' => '00'],
+            'data' => [
+                'payment_status_code' => 0,
+                'payment_status' => 'APPROVED',
+                'total_amount' => 9.0,
+                'original_currency' => 'USD',
+                'apv' => 'LATE123',
+            ],
+        ]),
+    ]);
+    $payload = ['tran_id' => $payment->provider_transaction_id, 'status' => '0'];
+
+    $this->postJson(route('payments.payway.callback'), $payload, [
+        'X-PayWay-Hmac-Sha512' => payWaySignature($payload, 'test-payway-secret'),
+    ])->assertOk();
+
+    expect($payment->fresh()->status)->toBe('paid')
+        ->and($order->fresh()->status)->toBe('refund_pending')
+        ->and($listing->fresh()->status)->toBe('available');
+});
+
+test('cancelling an order after payment waits for refund confirmation and holds the listing', function () {
+    [$order, $buyer] = createAcceptedPayWayOrder($this);
+    $listing = $order->items()->firstOrFail()->listing;
+    $payment = $order->payments()->create([
+        'provider' => 'payway',
+        'provider_transaction_id' => 'PSN00000000000000092',
+        'status' => 'paid',
+        'amount_minor' => $order->subtotal_minor,
+        'currency' => $order->currency,
+        'paid_at' => now(),
+    ]);
+
+    $this->actingAs($buyer)
+        ->patch(route('orders.cancel', $order))
+        ->assertRedirect(route('orders.show', $order))
+        ->assertSessionHas('status');
+
+    expect($order->fresh()->status)->toBe('refund_pending')
+        ->and($payment->fresh()->status)->toBe('paid')
+        ->and($listing->fresh()->status)->toBe('reserved');
+});
+
+test('expiring an accepted order after payment does not release the listing before refund', function () {
+    [$order] = createAcceptedPayWayOrder($this);
+    $listing = $order->items()->firstOrFail()->listing;
+    $order->payments()->create([
+        'provider' => 'payway',
+        'provider_transaction_id' => 'PSN00000000000000093',
+        'status' => 'paid',
+        'amount_minor' => $order->subtotal_minor,
+        'currency' => $order->currency,
+        'paid_at' => now(),
+    ]);
+    $order->update(['expires_at' => now()->subMinute()]);
+
+    $this->artisan('orders:expire-reservations')->assertSuccessful();
+
+    expect($order->fresh()->status)->toBe('refund_pending')
+        ->and($listing->fresh()->status)->toBe('reserved');
 });
 
 test('an order cannot be cancelled while an online payment is still pending', function () {
@@ -190,6 +328,12 @@ test('an order cannot be cancelled while an online payment is still pending', fu
         'currency' => $order->currency,
         'expires_at' => now()->addMinutes(30),
     ]);
+
+    $this->actingAs($buyer)
+        ->get(route('orders.show', $order))
+        ->assertOk()
+        ->assertSee('A PayWay attempt is still pending')
+        ->assertDontSee('>Cancel order<', false);
 
     $this->actingAs($buyer)
         ->patch(route('orders.cancel', $order))

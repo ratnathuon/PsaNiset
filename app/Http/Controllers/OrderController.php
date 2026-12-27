@@ -162,13 +162,60 @@ class OrderController extends Controller
     }
 
     /**
-     * Cancel an active order and release its reserved listings.
+     * Record one party's handover confirmation and complete the order when both agree.
+     */
+    public function confirmHandover(Order $order): RedirectResponse
+    {
+        abort_unless(in_array(auth()->id(), [$order->buyer_id, $order->seller_id], true), 404);
+
+        $completed = DB::transaction(function () use ($order): bool {
+            $lockedOrder = Order::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($lockedOrder->status !== 'accepted') {
+                throw ValidationException::withMessages([
+                    'order' => 'Only an accepted order can have its handover confirmed.',
+                ]);
+            }
+
+            if (auth()->id() === $lockedOrder->buyer_id) {
+                $lockedOrder->buyer_handover_confirmed_at ??= now();
+            } else {
+                $lockedOrder->seller_handover_confirmed_at ??= now();
+            }
+
+            $completed = $lockedOrder->buyer_handover_confirmed_at !== null
+                && $lockedOrder->seller_handover_confirmed_at !== null;
+
+            if ($completed) {
+                $lockedOrder->status = 'completed';
+                $lockedOrder->expires_at = null;
+
+                Listing::query()
+                    ->whereIn('id', $lockedOrder->items()->pluck('listing_id'))
+                    ->where('status', 'reserved')
+                    ->update(['status' => 'sold', 'updated_at' => now()]);
+            }
+
+            $lockedOrder->save();
+
+            return $completed;
+        });
+
+        return redirect()
+            ->route('orders.show', $order)
+            ->with('status', $completed
+                ? 'Both parties confirmed the handover. The order is complete and its listings are marked sold.'
+                : 'Your handover confirmation was recorded. The order will complete when the other party confirms.');
+    }
+
+    /**
+     * Cancel an active order, recording a refund-pending state when payment was collected.
      */
     public function cancel(Order $order): RedirectResponse
     {
         abort_unless(in_array(auth()->id(), [$order->buyer_id, $order->seller_id], true), 404);
 
-        DB::transaction(function () use ($order): void {
+        $refundPending = DB::transaction(function () use ($order): bool {
             $lockedOrder = Order::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
 
             if (! in_array($lockedOrder->status, ['pending_seller', 'accepted'], true)) {
@@ -188,6 +235,20 @@ class OrderController extends Controller
                 ]);
             }
 
+            if ($lockedOrder->buyer_handover_confirmed_at || $lockedOrder->seller_handover_confirmed_at) {
+                throw ValidationException::withMessages([
+                    'order' => 'A party has already confirmed the handover. Contact marketplace support if you need help resolving this order.',
+                ]);
+            }
+
+            $hasCollectedPayment = $lockedOrder->payments()->where('status', 'paid')->exists();
+
+            if ($hasCollectedPayment) {
+                $lockedOrder->update(['status' => 'refund_pending', 'expires_at' => null]);
+
+                return true;
+            }
+
             $lockedOrder->update(['status' => 'cancelled', 'expires_at' => null]);
 
             $listingIds = $lockedOrder->items()->pluck('listing_id');
@@ -195,10 +256,14 @@ class OrderController extends Controller
                 ->whereIn('id', $listingIds)
                 ->where('status', 'reserved')
                 ->update(['status' => 'available', 'updated_at' => now()]);
+
+            return false;
         });
 
         return redirect()
             ->route('orders.show', $order)
-            ->with('status', 'The order was cancelled and its available listings were released.');
+            ->with('status', $refundPending
+                ? 'Cancellation recorded. The marketplace must process and confirm a refund before this order closes or the listings are released.'
+                : 'The order was cancelled and its available listings were released.');
     }
 }

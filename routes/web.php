@@ -36,6 +36,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/my/orders', [OrderController::class, 'index'])->name('my.orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::patch('/orders/{order}/accept', [OrderController::class, 'accept'])->name('orders.accept');
+    Route::patch('/orders/{order}/confirm-handover', [OrderController::class, 'confirmHandover'])->name('orders.confirm-handover');
     Route::patch('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::post('/orders/{order}/payments/payway', [PaymentController::class, 'start'])->name('payments.payway.start');
 
