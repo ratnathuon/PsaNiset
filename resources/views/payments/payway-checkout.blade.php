@@ -14,7 +14,7 @@
     <main>
         <h1>Opening secure PayWay checkout</h1>
         <p>Order {{ $order->order_number }} · {{ $payment->currency }} {{ $payment->currency === 'KHR' ? number_format($payment->amount_minor) : number_format($payment->amount_minor / 100, 2) }}</p>
-        <p>Payment will only be marked complete after the server verifies it with PayWay.</p>
+        <p>Scan the KHQR shown by PayWay with Bakong or another KHQR-compatible bank app. Check the merchant and amount before confirming. PsaNisit marks payment complete only after PayWay verifies it with our server.</p>
         <form id="payway-checkout" method="POST" action="{{ $payWayUrl }}">
             @foreach ($fields as $name => $value)
                 <input type="hidden" name="{{ $name }}" value="{{ $value }}">

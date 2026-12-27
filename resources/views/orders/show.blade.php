@@ -125,7 +125,7 @@
                             <form method="POST" action="{{ route('payments.payway.start', $order) }}">
                                 @csrf
                                 <button type="submit" class="rounded-full bg-sky-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-700">
-                                    Pay online with PayWay · {{ $order->currency }} {{ $order->currency === 'KHR' ? number_format($order->subtotal_minor) : number_format($order->subtotal_minor / 100, 2) }}
+                                    Pay by KHQR with Bakong or another bank app · {{ $order->currency }} {{ $order->currency === 'KHR' ? number_format($order->subtotal_minor) : number_format($order->subtotal_minor / 100, 2) }}
                                 </button>
                             </form>
                         @else

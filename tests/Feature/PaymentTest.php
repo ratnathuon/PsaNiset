@@ -51,11 +51,17 @@ function payWaySignature(array $payload, string $secret): string
 test('accepted buyer order creates a signed PayWay KHQR checkout using server amount and currency', function () {
     [$order, $buyer] = createAcceptedPayWayOrder($this);
 
+    $this->actingAs($buyer)
+        ->get(route('orders.show', $order))
+        ->assertOk()
+        ->assertSee('Pay by KHQR with Bakong or another bank app');
+
     $response = $this->actingAs($buyer)
         ->post(route('payments.payway.start', $order));
 
     $response->assertOk()
         ->assertViewIs('payments.payway-checkout')
+        ->assertSee('Scan the KHQR shown by PayWay with Bakong')
         ->assertSee('https://checkout-sandbox.payway.com.kh/api/payment-gateway/v1/payments/purchase', false)
         ->assertSee('name="payment_option" value="abapay_khqr"', false)
         ->assertDontSee('test-payway-secret');

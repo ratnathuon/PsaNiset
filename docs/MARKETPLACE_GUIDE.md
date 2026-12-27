@@ -8,6 +8,12 @@
 - Cancel through the order page if plans change. A pending seller response expires after two hours; an accepted reservation is held only until its scheduled meetup, up to 48 hours.
 - Keep payment and refund expectations clear. Cash is exchanged at the meetup. Online payment status is confirmed by the payment provider; contact support if a paid order is cancelled and its refund is not reflected.
 
+### Paying online with Bakong
+
+PsaNisit starts online checkout through PayWay. When online payment is enabled, open the accepted order and choose **Pay by KHQR**. Scan the KHQR displayed by PayWay with Bakong or another KHQR-compatible banking app, verify the merchant and amount, then approve it in your banking app. Return to the order page and wait for its payment status to update; do not submit a second payment while the first is pending. Do not send money to a seller's personal QR for an online order.
+
+Online payment is currently disabled until the marketplace owner completes PayWay merchant onboarding and configures the sandbox credentials. The app does not accept direct Bakong transfers to a personal wallet.
+
 ## Selling
 
 - Use current photos and describe defects, included accessories, and the exact condition honestly.
