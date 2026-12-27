@@ -1,0 +1,170 @@
+<?php
+
+use App\Models\Listing;
+use App\Models\Order;
+use App\Models\User;
+use Database\Seeders\ListingSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+uses(TestCase::class, RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed(ListingSeeder::class);
+});
+
+function orderPayload(array $listingIds): array
+{
+    return [
+        'listing_ids' => $listingIds,
+        'meetup_spot' => 'RUPP Hun Sen Library Entrance',
+        'meetup_time_slot' => 'Tomorrow, 10:00 AM – 12:00 PM',
+        'buyer_note' => 'I can meet after class.',
+    ];
+}
+
+test('guest checkout redirects to login and signed in buyer can submit a reservation order', function () {
+    $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+
+    $this->get(route('checkout'))
+        ->assertRedirect(route('login'));
+
+    $buyer = User::factory()->create();
+    $this->actingAs($buyer)
+        ->get(route('checkout'))
+        ->assertOk()
+        ->assertSee('Request reservation')
+        ->assertSee('Seller response window');
+
+    $response = $this->post(route('orders.store'), orderPayload([$listing->id]));
+    $order = Order::query()->firstOrFail();
+
+    $response->assertRedirect(route('orders.show', $order));
+    $this->assertDatabaseHas('orders', [
+        'id' => $order->id,
+        'buyer_id' => $buyer->id,
+        'seller_id' => $listing->user_id,
+        'status' => 'pending_seller',
+        'currency' => 'USD',
+        'subtotal_minor' => $listing->price_minor,
+    ]);
+    $this->assertDatabaseHas('order_items', [
+        'order_id' => $order->id,
+        'listing_id' => $listing->id,
+        'title_snapshot' => $listing->title,
+        'unit_price_minor' => $listing->price_minor,
+    ]);
+    expect($listing->fresh()->status)->toBe('reserved')
+        ->and($order->expires_at->isFuture())->toBeTrue();
+});
+
+test('buyer cannot order listings from multiple sellers or unavailable items', function () {
+    $listings = Listing::query()->whereIn('slug', [
+        'casio-fx-991ex-scientific',
+        'lenovo-thinkpad-x1-carbon',
+    ])->get();
+    $buyer = User::factory()->create();
+
+    $this->actingAs($buyer)
+        ->post(route('orders.store'), orderPayload($listings->pluck('id')->all()))
+        ->assertSessionHasErrors('listing_ids');
+
+    $listing = $listings->firstOrFail();
+    $listing->update(['status' => 'reserved']);
+
+    $this->post(route('orders.store'), orderPayload([$listing->id]))
+        ->assertSessionHasErrors('listing_ids');
+
+    expect(Order::query()->count())->toBe(0);
+});
+
+test('buyer cannot submit mixed currency listings from the same seller', function () {
+    $firstListing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+    $secondListing = Listing::query()->where('slug', 'lenovo-thinkpad-x1-carbon')->firstOrFail();
+    $secondListing->update([
+        'user_id' => $firstListing->user_id,
+        'currency' => 'KHR',
+    ]);
+    $buyer = User::factory()->create();
+
+    $this->actingAs($buyer)
+        ->post(route('orders.store'), orderPayload([$firstListing->id, $secondListing->id]))
+        ->assertSessionHasErrors('listing_ids');
+
+    expect(Order::query()->count())->toBe(0);
+});
+
+test('seller can accept a reservation and either party can cancel to release it', function () {
+    $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+    $buyer = User::factory()->create();
+
+    $this->actingAs($buyer)->post(route('orders.store'), orderPayload([$listing->id]));
+    $order = Order::query()->firstOrFail();
+
+    $this->actingAs($listing->seller)
+        ->patch(route('orders.accept', $order))
+        ->assertRedirect(route('orders.show', $order));
+
+    expect($order->fresh()->status)->toBe('accepted')
+        ->and($order->fresh()->expires_at->isAfter(now()->addHours(47)))->toBeTrue();
+
+    $this->actingAs($buyer)
+        ->patch(route('orders.cancel', $order))
+        ->assertRedirect(route('orders.show', $order));
+
+    expect($order->fresh()->status)->toBe('cancelled')
+        ->and($listing->fresh()->status)->toBe('available');
+});
+
+test('expired reservation command releases pending listings', function () {
+    $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+    $buyer = User::factory()->create();
+    $this->actingAs($buyer)->post(route('orders.store'), orderPayload([$listing->id]));
+    $order = Order::query()->firstOrFail();
+
+    $this->travel(3)->hours();
+    $this->artisan('orders:expire-reservations')->assertSuccessful();
+
+    expect($order->fresh()->status)->toBe('expired')
+        ->and($listing->fresh()->status)->toBe('available');
+});
+
+test('order details are visible only to the buyer or seller', function () {
+    $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+    $buyer = User::factory()->create();
+    $this->actingAs($buyer)->post(route('orders.store'), orderPayload([$listing->id]));
+    $order = Order::query()->firstOrFail();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('orders.show', $order))
+        ->assertNotFound();
+
+    $this->actingAs($buyer)
+        ->get(route('orders.show', $order))
+        ->assertOk()
+        ->assertSee($order->order_number)
+        ->assertSee('Payment has not been collected.');
+});
+
+test('my orders page lists orders for buyers and sellers only', function () {
+    $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+    $buyer = User::factory()->create();
+    $this->actingAs($buyer)->post(route('orders.store'), orderPayload([$listing->id]));
+    $order = Order::query()->firstOrFail();
+
+    $this->actingAs($buyer)
+        ->get(route('my.orders.index'))
+        ->assertOk()
+        ->assertSee($order->order_number)
+        ->assertSee($listing->seller->name);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('my.orders.index'))
+        ->assertOk()
+        ->assertDontSee($order->order_number);
+});
+test('example', function () {
+    $response = $this->get('/');
+
+    $response->assertStatus(200);
+});
