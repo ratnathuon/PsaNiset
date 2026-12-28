@@ -89,7 +89,9 @@ class Listing extends Model
      */
     public function scopeActive(Builder $query): Builder
     {
-        return $query->where('status', self::STATUS_ACTIVE);
+        return $query
+            ->where('status', self::STATUS_ACTIVE)
+            ->whereHas('user', fn (Builder $userQuery): Builder => $userQuery->whereNull('suspended_at'));
     }
 
     /**
