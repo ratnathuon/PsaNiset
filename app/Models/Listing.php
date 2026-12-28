@@ -70,6 +70,7 @@ class Listing extends Model
         return [
             'price_numeric' => 'integer',
             'seller_meta' => 'array',
+            'removed_at' => 'datetime',
         ];
     }
 
@@ -79,6 +80,14 @@ class Listing extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the admin user who removed this listing.
+     */
+    public function removedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'removed_by');
     }
 
     /**

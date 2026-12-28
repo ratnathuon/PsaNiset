@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ListingController as AdminListingController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -39,4 +40,11 @@ Route::middleware(['auth', 'admin'])
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
         Route::patch('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
         Route::patch('/users/{user}/reactivate', [AdminUserController::class, 'reactivate'])->name('users.reactivate');
+
+        Route::get('/listings', [AdminListingController::class, 'index'])->name('listings.index');
+        Route::get('/listings/{listing}', [AdminListingController::class, 'show'])->name('listings.show');
+        Route::get('/listings/{listing}/edit', [AdminListingController::class, 'edit'])->name('listings.edit');
+        Route::put('/listings/{listing}', [AdminListingController::class, 'update'])->name('listings.update');
+        Route::patch('/listings/{listing}/remove', [AdminListingController::class, 'remove'])->name('listings.remove');
+        Route::patch('/listings/{listing}/restore', [AdminListingController::class, 'restore'])->name('listings.restore');
     });

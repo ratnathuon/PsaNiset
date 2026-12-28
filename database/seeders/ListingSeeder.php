@@ -30,7 +30,11 @@ class ListingSeeder extends Seeder
                 ],
             );
 
-            $listing = Listing::firstOrNew(['listing_id' => $entry['listing_id']]);
+            if (Listing::where('listing_id', $entry['listing_id'])->exists()) {
+                continue;
+            }
+
+            $listing = new Listing;
 
             $listing->fill([
                 'slug' => Str::slug($entry['title']),
@@ -62,6 +66,7 @@ class ListingSeeder extends Seeder
                 ],
             ]);
 
+            $listing->listing_id = $entry['listing_id'];
             $listing->user_id = $seller->id;
             $listing->status = Listing::STATUS_ACTIVE;
             $listing->save();
