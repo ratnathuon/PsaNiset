@@ -4,6 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>@yield('title', 'PsaNisit — Cambodian Campus Marketplace')</title>
+        <link rel="icon" type="image/jpeg" href="{{ asset('images/PsaNisitLogo.jpg') }}">
 
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -17,7 +18,7 @@
             </div>
         @endif
 
-        <main>
+        <main @if (request()->routeIs('home')) data-homepage @endif>
             @yield('content')
         </main>
 

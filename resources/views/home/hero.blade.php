@@ -1,6 +1,7 @@
-<section class="mx-auto max-w-6xl px-4 pt-6 pb-2 sm:px-6 lg:px-8">
+<section data-home-hero class="mx-auto max-w-6xl px-4 pt-6 pb-2 sm:px-6 lg:px-8">
     <div class="relative overflow-hidden rounded-3xl bg-[#02261D] shadow-sm">
         <img
+            data-home-hero-image
             src="{{ asset('images/hero-campus.jpg') }}"
             alt="Cambodian university students studying on campus"
             class="absolute inset-0 h-full w-full object-cover object-center"
@@ -9,7 +10,7 @@
 
         <div class="relative px-6 py-12 sm:px-10 sm:py-16 lg:px-12 lg:py-20">
         <div class="max-w-2xl">
-            <span class="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1 text-xs font-semibold text-[#023C2E] shadow-xs">
+            <span data-hero-intro class="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1 text-xs font-semibold text-[#023C2E] shadow-xs">
                 <span class="relative flex h-2 w-2 items-center justify-center" aria-hidden="true">
                     <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
                     <span class="green-point-light relative inline-flex h-1.5 w-1.5 rounded-full bg-[#026B4A]"></span>
@@ -17,15 +18,16 @@
                 Built for Cambodian students
             </span>
 
-            <h1 class="mt-5 text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
+            <h1 data-hero-intro class="mt-5 text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl">
                 PsaNisit
             </h1>
 
-            <p class="mt-4 max-w-xl text-sm leading-relaxed text-emerald-50/90 sm:text-base">
+            <p data-hero-intro class="mt-4 max-w-xl text-sm leading-relaxed text-emerald-50/90 sm:text-base">
                 Buy, sell, swap, or give away textbooks, electronics, and dorm essentials with verified students on your campus.
             </p>
 
             <form
+                data-hero-intro
                 data-hero-search-form
                 class="mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-lg sm:flex-row sm:items-center sm:rounded-full"
             >
@@ -65,7 +67,7 @@
                 </div>
             </form>
 
-            <div class="mt-4 flex flex-wrap items-center gap-2">
+            <div data-hero-intro class="mt-4 flex flex-wrap items-center gap-2">
                 <button
                     type="button"
                     data-quick-filter="free"
