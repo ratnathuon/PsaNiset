@@ -1,10 +1,14 @@
 <?php
 
+use Database\Seeders\ListingSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-uses(TestCase::class);
+uses(TestCase::class, RefreshDatabase::class);
 
 test('marketplace View Full Cart button links to full cart page', function () {
+    $this->seed(ListingSeeder::class);
+
     $this->get(route('marketplace'))
         ->assertStatus(200)
         ->assertSee(route('cart'), false)

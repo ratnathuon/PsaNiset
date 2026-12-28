@@ -211,7 +211,9 @@
                 <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs">
                     <div class="flex items-center justify-between gap-2 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
                         <span>Verified student seller</span>
-                        <span class="font-medium normal-case tracking-normal text-slate-500">{{ $item['seller']['reply_time'] }}</span>
+                        @if ($item['seller']['reply_time'])
+                            <span class="font-medium normal-case tracking-normal text-slate-500">{{ $item['seller']['reply_time'] }}</span>
+                        @endif
                     </div>
 
                     <div class="mt-4 flex items-center gap-3.5">
@@ -229,25 +231,35 @@
                         </div>
                     </div>
 
-                    <div class="mt-5 grid grid-cols-3 gap-2.5">
-                        <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-3 py-2.5">
-                            <p class="flex items-center gap-1 text-sm font-bold text-[#0F1B2D]">
-                                <span>{{ $item['seller']['rating'] }}</span>
-                                <x-lucide-star class="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-                            </p>
-                            <p class="text-[10px] text-slate-500">{{ $item['seller']['reviews'] }} reviews</p>
-                        </div>
+                    @if ($item['seller']['rating'] !== null || $item['seller']['deals'] !== null || $item['seller']['member_since'] !== null)
+                        <div class="mt-5 grid grid-cols-3 gap-2.5">
+                            @if ($item['seller']['rating'] !== null)
+                                <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-3 py-2.5">
+                                    <p class="flex items-center gap-1 text-sm font-bold text-[#0F1B2D]">
+                                        <span>{{ $item['seller']['rating'] }}</span>
+                                        <x-lucide-star class="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+                                    </p>
+                                    @if ($item['seller']['reviews'] !== null)
+                                        <p class="text-[10px] text-slate-500">{{ $item['seller']['reviews'] }} reviews</p>
+                                    @endif
+                                </div>
+                            @endif
 
-                        <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-3 py-2.5">
-                            <p class="text-sm font-bold text-[#0F1B2D]">{{ $item['seller']['deals'] }}</p>
-                            <p class="text-[10px] text-slate-500">Campus deals</p>
-                        </div>
+                            @if ($item['seller']['deals'] !== null)
+                                <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-3 py-2.5">
+                                    <p class="text-sm font-bold text-[#0F1B2D]">{{ $item['seller']['deals'] }}</p>
+                                    <p class="text-[10px] text-slate-500">Campus deals</p>
+                                </div>
+                            @endif
 
-                        <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-3 py-2.5">
-                            <p class="text-sm font-bold text-[#0F1B2D]">{{ $item['seller']['member_since'] }}</p>
-                            <p class="text-[10px] text-slate-500">Member since</p>
+                            @if ($item['seller']['member_since'] !== null)
+                                <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-3 py-2.5">
+                                    <p class="text-sm font-bold text-[#0F1B2D]">{{ $item['seller']['member_since'] }}</p>
+                                    <p class="text-[10px] text-slate-500">Member since</p>
+                                </div>
+                            @endif
                         </div>
-                    </div>
+                    @endif
 
                     <div class="mt-5 space-y-2.5">
                         <button

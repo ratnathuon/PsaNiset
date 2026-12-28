@@ -1,8 +1,9 @@
 <?php
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-uses(TestCase::class);
+uses(TestCase::class, RefreshDatabase::class);
 
 test('marketplace and full cart Proceed to Checkout buttons link to checkout page', function () {
     $this->get(route('marketplace'))
