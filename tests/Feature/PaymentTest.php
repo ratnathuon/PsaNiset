@@ -4,9 +4,11 @@ use App\Models\Listing;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\BakongGateway;
 use Database\Seeders\ListingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -14,21 +16,26 @@ uses(TestCase::class, RefreshDatabase::class);
 beforeEach(function () {
     $this->seed(ListingSeeder::class);
     config([
-        'services.payway.enabled' => true,
-        'services.payway.merchant_id' => 'ec-test-merchant',
-        'services.payway.api_key' => 'test-payway-secret',
-        'services.payway.base_url' => 'https://checkout-sandbox.payway.com.kh',
+        'services.bakong.enabled' => true,
+        'services.bakong.base_url' => 'https://sit-api-bakong.nbc.gov.kh',
+        'services.bakong.api_token' => 'test-bakong-token',
+        'services.bakong.merchant_account_id' => 'test@devb',
+        'services.bakong.merchant_name' => 'PsaNisit',
+        'services.bakong.merchant_city' => 'Phnom Penh',
+        'services.bakong.merchant_id' => '1234567890',
+        'services.bakong.acquiring_bank' => 'DEVBKKHPXXX',
+        'services.bakong.merchant_category_code' => '5999',
+        'services.bakong.qr_expiration_minutes' => 10,
     ]);
 });
 
-function createAcceptedPayWayOrder(TestCase $testCase): array
+function createAcceptedBakongOrder(TestCase $testCase): array
 {
     $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
     $buyer = User::factory()->create();
     $testCase->actingAs($buyer)->post(route('orders.store'), [
         'listing_ids' => [$listing->id],
-        'meetup_spot' => 'ITC Main Gate Student Hub',
-        'meetup_time_slot' => 'Tomorrow, 10:00 AM – 12:00 PM',
+        'meetup_time_slot' => now('Asia/Phnom_Penh')->addDay()->format('Y-m-d\\TH:i'),
     ]);
     $order = Order::query()->firstOrFail();
     $testCase->actingAs($listing->seller)->patch(route('orders.accept', $order));
@@ -36,320 +43,264 @@ function createAcceptedPayWayOrder(TestCase $testCase): array
     return [$order->fresh(), $buyer];
 }
 
-function payWaySignature(array $payload, string $secret): string
+function mockBakongGateway(TestCase $testCase, bool $enabled = true): MockInterface
 {
-    ksort($payload);
-    $content = '';
+    $gateway = Mockery::mock(BakongGateway::class);
+    $gateway->shouldReceive('enabled')->andReturn($enabled);
+    app()->instance(BakongGateway::class, $gateway);
 
-    foreach ($payload as $value) {
-        $content .= is_array($value) ? (string) json_encode($value, JSON_UNESCAPED_UNICODE) : (string) $value;
-    }
-
-    return base64_encode(hash_hmac('sha512', $content, $secret, true));
+    return $gateway;
 }
 
-test('accepted buyer order creates a signed PayWay KHQR checkout using server amount and currency', function () {
-    [$order, $buyer] = createAcceptedPayWayOrder($this);
+function fakeQrData(): array
+{
+    return [
+        'qr_string' => '0002010102125303400',
+        'qr_md5' => '0123456789abcdef0123456789abcdef',
+        'qr_svg' => '<svg></svg>',
+    ];
+}
+
+test('accepted buyer order creates a server-generated Bakong KHQR payment attempt', function () {
+    [$order, $buyer] = createAcceptedBakongOrder($this);
+    $gateway = mockBakongGateway($this);
+    $gateway->shouldReceive('generateQr')
+        ->once()
+        ->andReturn(fakeQrData());
 
     $this->actingAs($buyer)
-        ->get(route('orders.show', $order))
+        ->post(route('payments.bakong.start', $order))
         ->assertOk()
-        ->assertSee('Pay by KHQR with Bakong or another bank app');
-
-    $response = $this->actingAs($buyer)
-        ->post(route('payments.payway.start', $order));
-
-    $response->assertOk()
-        ->assertViewIs('payments.payway-checkout')
-        ->assertSee('Scan the KHQR shown by PayWay with Bakong')
-        ->assertSee('https://checkout-sandbox.payway.com.kh/api/payment-gateway/v1/payments/purchase', false)
-        ->assertSee('name="payment_option" value="abapay_khqr"', false)
-        ->assertDontSee('test-payway-secret');
+        ->assertViewIs('payments.bakong-checkout')
+        ->assertSee('Scan to pay')
+        ->assertSee('Bakong KHQR');
 
     $payment = Payment::query()->firstOrFail();
-    expect($payment->status)->toBe('pending')
+    expect($payment->provider)->toBe('bakong')
+        ->and($payment->status)->toBe('pending')
         ->and($payment->amount_minor)->toBe($order->subtotal_minor)
         ->and($payment->currency)->toBe($order->currency)
-        ->and(strlen($payment->provider_transaction_id))->toBeLessThanOrEqual(20);
-
-    $response->assertViewHas('fields', fn (array $fields): bool => $fields['amount'] === number_format($order->subtotal_minor / 100, 2, '.', '')
-        && $fields['currency'] === $order->currency
-        && $fields['tran_id'] === $payment->provider_transaction_id
-        && $fields['hash'] !== ''
-    );
+        ->and(data_get($payment->provider_payload, 'qr_md5'))->toBe(fakeQrData()['qr_md5'])
+        ->and($payment->provider_transaction_id)->toStartWith('PSN');
 });
 
-test('PayWay remains disabled unless explicitly enabled and configured', function () {
-    [$order, $buyer] = createAcceptedPayWayOrder($this);
-    config(['services.payway.enabled' => false]);
+test('Bakong remains disabled unless explicitly enabled and configured', function () {
+    [$order, $buyer] = createAcceptedBakongOrder($this);
+    mockBakongGateway($this, false);
 
     $this->actingAs($buyer)
-        ->post(route('payments.payway.start', $order))
+        ->post(route('payments.bakong.start', $order))
         ->assertSessionHasErrors('payment');
 
     expect(Payment::query()->count())->toBe(0);
 });
 
-test('buyer cannot start another PayWay payment after one is confirmed', function () {
-    [$order, $buyer] = createAcceptedPayWayOrder($this);
-    $order->payments()->create([
-        'provider' => 'payway',
-        'provider_transaction_id' => 'PSN00000000000000090',
-        'status' => 'paid',
-        'amount_minor' => $order->subtotal_minor,
-        'currency' => $order->currency,
-        'paid_at' => now(),
-    ]);
+test('pending Bakong payment is reused instead of generating a duplicate QR', function () {
+    [$order, $buyer] = createAcceptedBakongOrder($this);
+    $gateway = mockBakongGateway($this);
+    $gateway->shouldReceive('generateQr')
+        ->once()
+        ->andReturn(fakeQrData());
 
-    $this->actingAs($buyer)
-        ->post(route('payments.payway.start', $order))
-        ->assertSessionHasErrors('payment');
+    $this->actingAs($buyer)->post(route('payments.bakong.start', $order))->assertOk();
+    $this->actingAs($buyer)->post(route('payments.bakong.start', $order))->assertOk();
 
-    expect($order->payments()->count())->toBe(1);
+    expect(Payment::query()->count())->toBe(1);
 });
 
-test('valid callback marks payment paid only after PayWay confirms matching amount and currency', function () {
-    [$order, $buyer] = createAcceptedPayWayOrder($this);
+test('verified successful Bakong response marks payment paid only after amount currency and recipient match', function () {
+    [$order, $buyer] = createAcceptedBakongOrder($this);
     $payment = $order->payments()->create([
-        'provider' => 'payway',
+        'provider' => 'bakong',
         'provider_transaction_id' => 'PSN00000000000000001',
         'status' => 'pending',
         'amount_minor' => $order->subtotal_minor,
         'currency' => 'USD',
-        'expires_at' => now()->addMinutes(30),
+        'expires_at' => now()->addMinutes(10),
+        'provider_payload' => ['qr_md5' => fakeQrData()['qr_md5']],
     ]);
-    Http::fake([
-        '*check-transaction-2' => Http::response([
-            'status' => ['code' => '00'],
+    $gateway = mockBakongGateway($this);
+    $gateway->shouldReceive('checkTransaction')
+        ->once()
+        ->andReturn([
+            'responseCode' => 0,
+            'responseMessage' => 'Getting transaction successfully.',
             'data' => [
-                'payment_status_code' => 0,
-                'payment_status' => 'APPROVED',
-                'total_amount' => 9.0,
-                'original_currency' => 'USD',
-                'apv' => 'ABC123',
+                'hash' => str_repeat('a', 64),
+                'fromAccountId' => 'buyer@devb',
+                'toAccountId' => 'test@devb',
+                'currency' => 'USD',
+                'amount' => 9.0,
             ],
-        ]),
-    ]);
-    $payload = ['tran_id' => $payment->provider_transaction_id, 'status' => '0', 'payment_type' => 'KHQR'];
+        ]);
 
-    $this->postJson(route('payments.payway.callback'), $payload, [
-        'X-PayWay-Hmac-Sha512' => payWaySignature($payload, 'test-payway-secret'),
-    ])->assertOk();
+    $this->actingAs($buyer)
+        ->getJson(route('payments.bakong.status', $order))
+        ->assertOk()
+        ->assertJson(['status' => 'paid']);
 
     expect($payment->fresh()->status)->toBe('paid')
-        ->and($payment->fresh()->provider_reference)->toBe('ABC123')
+        ->and($payment->fresh()->provider_reference)->toBe(str_repeat('a', 64))
         ->and($payment->fresh()->paid_at)->not->toBeNull();
 });
 
-test('invalid callback signature is rejected without contacting PayWay', function () {
-    $this->postJson(route('payments.payway.callback'), [
-        'tran_id' => 'PSN00000000000000001',
-        'status' => '0',
-    ], [
-        'X-PayWay-Hmac-Sha512' => 'invalid',
-    ])->assertUnauthorized();
-
-    Http::assertNothingSent();
-});
-
-test('signed callback with mismatched amount never marks payment paid', function () {
-    [$order] = createAcceptedPayWayOrder($this);
+test('Bakong amount mismatch never marks payment paid', function () {
+    [$order, $buyer] = createAcceptedBakongOrder($this);
     $payment = $order->payments()->create([
-        'provider' => 'payway',
+        'provider' => 'bakong',
         'provider_transaction_id' => 'PSN00000000000000002',
         'status' => 'pending',
         'amount_minor' => $order->subtotal_minor,
         'currency' => 'USD',
-        'expires_at' => now()->addMinutes(30),
+        'expires_at' => now()->addMinutes(10),
+        'provider_payload' => ['qr_md5' => fakeQrData()['qr_md5']],
     ]);
-    Http::fake([
-        '*check-transaction-2' => Http::response([
-            'status' => ['code' => '00'],
-            'data' => [
-                'payment_status_code' => 0,
-                'payment_status' => 'APPROVED',
-                'total_amount' => 99.0,
-                'original_currency' => 'USD',
-                'apv' => 'XYZ789',
-            ],
-        ]),
+    $gateway = mockBakongGateway($this);
+    $gateway->shouldReceive('checkTransaction')->once()->andReturn([
+        'responseCode' => 0,
+        'responseMessage' => 'Getting transaction successfully.',
+        'data' => [
+            'hash' => str_repeat('b', 64),
+            'toAccountId' => 'test@devb',
+            'currency' => 'USD',
+            'amount' => 99.0,
+        ],
     ]);
-    $payload = ['tran_id' => $payment->provider_transaction_id, 'status' => '0'];
 
-    $this->postJson(route('payments.payway.callback'), $payload, [
-        'X-PayWay-Hmac-Sha512' => payWaySignature($payload, 'test-payway-secret'),
-    ])->assertStatus(422);
+    $this->actingAs($buyer)
+        ->getJson(route('payments.bakong.status', $order))
+        ->assertOk()
+        ->assertJson(['status' => 'failed']);
 
     expect($payment->fresh()->status)->toBe('failed');
 });
 
-test('duplicate callback for paid transaction is idempotent', function () {
-    [$order] = createAcceptedPayWayOrder($this);
+test('Bakong not found response stays pending while QR is active', function () {
+    [$order, $buyer] = createAcceptedBakongOrder($this);
     $payment = $order->payments()->create([
-        'provider' => 'payway',
+        'provider' => 'bakong',
         'provider_transaction_id' => 'PSN00000000000000003',
-        'status' => 'paid',
+        'status' => 'pending',
         'amount_minor' => $order->subtotal_minor,
         'currency' => 'USD',
-        'paid_at' => now(),
+        'expires_at' => now()->addMinutes(10),
+        'provider_payload' => ['qr_md5' => fakeQrData()['qr_md5']],
     ]);
-    Http::fake([
-        '*check-transaction-2' => Http::response([
-            'status' => ['code' => '00'],
-            'data' => [
-                'payment_status_code' => 0,
-                'payment_status' => 'APPROVED',
-                'total_amount' => 9.0,
-                'original_currency' => 'USD',
-                'apv' => 'ABC123',
-            ],
-        ]),
-    ]);
-    $payload = ['tran_id' => $payment->provider_transaction_id, 'status' => '0'];
-
-    $this->postJson(route('payments.payway.callback'), $payload, [
-        'X-PayWay-Hmac-Sha512' => payWaySignature($payload, 'test-payway-secret'),
-    ])->assertOk();
-
-    Http::assertSentCount(1);
-    expect($payment->fresh()->status)->toBe('paid');
-});
-
-test('a confirmed refund closes a refund-pending order and releases its listings', function () {
-    [$order, $buyer] = createAcceptedPayWayOrder($this);
-    $listing = $order->items()->firstOrFail()->listing;
-    $payment = $order->payments()->create([
-        'provider' => 'payway',
-        'provider_transaction_id' => 'PSN00000000000000091',
-        'status' => 'paid',
-        'amount_minor' => $order->subtotal_minor,
-        'currency' => $order->currency,
-        'paid_at' => now(),
-    ]);
-    $order->update(['status' => 'refund_pending', 'expires_at' => null]);
-    Http::fake([
-        '*check-transaction-2' => Http::response([
-            'status' => ['code' => '00'],
-            'data' => [
-                'payment_status_code' => 4,
-                'payment_status' => 'REFUNDED',
-            ],
-        ]),
-    ]);
-    $payload = ['tran_id' => $payment->provider_transaction_id, 'status' => '4'];
-
-    $this->actingAs($buyer)->postJson(route('payments.payway.callback'), $payload, [
-        'X-PayWay-Hmac-Sha512' => payWaySignature($payload, 'test-payway-secret'),
-    ])->assertOk();
-
-    expect($payment->fresh()->status)->toBe('refunded')
-        ->and($order->fresh()->status)->toBe('cancelled')
-        ->and($listing->fresh()->status)->toBe('available');
-});
-
-test('late PayWay success on a cancelled order moves it to refund pending', function () {
-    [$order] = createAcceptedPayWayOrder($this);
-    $listing = $order->items()->firstOrFail()->listing;
-    $payment = $order->payments()->create([
-        'provider' => 'payway',
-        'provider_transaction_id' => 'PSN00000000000000094',
-        'status' => 'expired',
-        'amount_minor' => $order->subtotal_minor,
-        'currency' => $order->currency,
-        'expires_at' => now()->subMinute(),
-    ]);
-    $order->update(['status' => 'cancelled', 'expires_at' => null]);
-    $listing->update(['status' => 'available']);
-    Http::fake([
-        '*check-transaction-2' => Http::response([
-            'status' => ['code' => '00'],
-            'data' => [
-                'payment_status_code' => 0,
-                'payment_status' => 'APPROVED',
-                'total_amount' => 9.0,
-                'original_currency' => 'USD',
-                'apv' => 'LATE123',
-            ],
-        ]),
-    ]);
-    $payload = ['tran_id' => $payment->provider_transaction_id, 'status' => '0'];
-
-    $this->postJson(route('payments.payway.callback'), $payload, [
-        'X-PayWay-Hmac-Sha512' => payWaySignature($payload, 'test-payway-secret'),
-    ])->assertOk();
-
-    expect($payment->fresh()->status)->toBe('paid')
-        ->and($order->fresh()->status)->toBe('refund_pending')
-        ->and($listing->fresh()->status)->toBe('available');
-});
-
-test('cancelling an order after payment waits for refund confirmation and holds the listing', function () {
-    [$order, $buyer] = createAcceptedPayWayOrder($this);
-    $listing = $order->items()->firstOrFail()->listing;
-    $payment = $order->payments()->create([
-        'provider' => 'payway',
-        'provider_transaction_id' => 'PSN00000000000000092',
-        'status' => 'paid',
-        'amount_minor' => $order->subtotal_minor,
-        'currency' => $order->currency,
-        'paid_at' => now(),
+    $gateway = mockBakongGateway($this);
+    $gateway->shouldReceive('checkTransaction')->once()->andReturn([
+        'responseCode' => 1,
+        'responseMessage' => 'Transaction could not be found. Please check and try again.',
+        'data' => null,
     ]);
 
     $this->actingAs($buyer)
-        ->patch(route('orders.cancel', $order))
-        ->assertRedirect(route('orders.show', $order))
-        ->assertSessionHas('status');
+        ->getJson(route('payments.bakong.status', $order))
+        ->assertOk()
+        ->assertJson(['status' => 'pending']);
 
-    expect($order->fresh()->status)->toBe('refund_pending')
-        ->and($payment->fresh()->status)->toBe('paid')
-        ->and($listing->fresh()->status)->toBe('reserved');
+    expect($payment->fresh()->status)->toBe('pending');
 });
 
-test('expiring an accepted order after payment does not release the listing before refund', function () {
-    [$order] = createAcceptedPayWayOrder($this);
-    $listing = $order->items()->firstOrFail()->listing;
-    $order->payments()->create([
-        'provider' => 'payway',
-        'provider_transaction_id' => 'PSN00000000000000093',
-        'status' => 'paid',
-        'amount_minor' => $order->subtotal_minor,
-        'currency' => $order->currency,
-        'paid_at' => now(),
-    ]);
-    $order->update(['expires_at' => now()->subMinute()]);
-
-    $this->artisan('orders:expire-reservations')->assertSuccessful();
-
-    expect($order->fresh()->status)->toBe('refund_pending')
-        ->and($listing->fresh()->status)->toBe('reserved');
-});
-
-test('an order cannot be cancelled while an online payment is still pending', function () {
-    [$order, $buyer] = createAcceptedPayWayOrder($this);
+test('Bakong failed response marks attempt failed and retry generates a new QR', function () {
+    [$order, $buyer] = createAcceptedBakongOrder($this);
     $payment = $order->payments()->create([
-        'provider' => 'payway',
+        'provider' => 'bakong',
         'provider_transaction_id' => 'PSN00000000000000004',
         'status' => 'pending',
         'amount_minor' => $order->subtotal_minor,
-        'currency' => $order->currency,
-        'expires_at' => now()->addMinutes(30),
+        'currency' => 'USD',
+        'expires_at' => now()->addMinutes(10),
+        'provider_payload' => ['qr_md5' => fakeQrData()['qr_md5']],
+    ]);
+    $gateway = mockBakongGateway($this);
+    $gateway->shouldReceive('checkTransaction')->once()->andReturn([
+        'responseCode' => 1,
+        'responseMessage' => 'Transaction failed.',
+        'data' => null,
     ]);
 
     $this->actingAs($buyer)
-        ->get(route('orders.show', $order))
+        ->getJson(route('payments.bakong.status', $order))
         ->assertOk()
-        ->assertSee('A PayWay attempt is still pending')
-        ->assertDontSee('>Cancel order<', false);
+        ->assertJson(['status' => 'failed']);
+
+    expect($payment->fresh()->status)->toBe('failed');
+
+    $gateway->shouldReceive('generateQr')->once()->andReturn([
+        'qr_string' => '0002010102125303401',
+        'qr_md5' => 'fedcba9876543210fedcba9876543210',
+        'qr_svg' => '<svg></svg>',
+    ]);
+    $this->actingAs($buyer)
+        ->post(route('payments.bakong.start', $order))
+        ->assertOk();
+
+    expect(Payment::query()->count())->toBe(2)
+        ->and(Payment::query()->where('status', 'pending')->count())->toBe(1);
+});
+
+test('expired Bakong QR is marked expired and can be retried', function () {
+    [$order, $buyer] = createAcceptedBakongOrder($this);
+    $payment = $order->payments()->create([
+        'provider' => 'bakong',
+        'provider_transaction_id' => 'PSN00000000000000005',
+        'status' => 'pending',
+        'amount_minor' => $order->subtotal_minor,
+        'currency' => 'USD',
+        'expires_at' => now()->subMinute(),
+        'provider_payload' => ['qr_md5' => fakeQrData()['qr_md5']],
+    ]);
+    mockBakongGateway($this);
 
     $this->actingAs($buyer)
-        ->patch(route('orders.cancel', $order))
-        ->assertSessionHasErrors('order');
+        ->getJson(route('payments.bakong.status', $order))
+        ->assertOk()
+        ->assertJson(['status' => 'expired']);
 
-    expect($order->fresh()->status)->toBe('accepted')
-        ->and($payment->fresh()->status)->toBe('pending');
+    expect($payment->fresh()->status)->toBe('expired');
 });
-test('example', function () {
-    $response = $this->get('/');
 
-    $response->assertStatus(200);
+test('official Bakong SDK generates a dynamic merchant QR and MD5', function () {
+    [$order] = createAcceptedBakongOrder($this);
+    $payment = $order->payments()->create([
+        'provider' => 'bakong',
+        'provider_transaction_id' => 'PSN00000000000000006',
+        'status' => 'pending',
+        'amount_minor' => $order->subtotal_minor,
+        'currency' => 'USD',
+        'expires_at' => now()->addMinutes(10),
+    ]);
+
+    $qr = app(BakongGateway::class)->generateQr($payment, $order);
+
+    expect($qr['qr_string'])->toStartWith('000201')
+        ->and($qr['qr_md5'])->toHaveLength(32)
+        ->and($qr['qr_svg'])->toContain('<svg');
+});
+
+test('Bakong transaction check uses the current official MD5 endpoint and bearer token', function () {
+    [$order] = createAcceptedBakongOrder($this);
+    $payment = $order->payments()->create([
+        'provider' => 'bakong',
+        'provider_transaction_id' => 'PSN00000000000000007',
+        'status' => 'pending',
+        'amount_minor' => $order->subtotal_minor,
+        'currency' => 'USD',
+        'expires_at' => now()->addMinutes(10),
+        'provider_payload' => ['qr_md5' => fakeQrData()['qr_md5']],
+    ]);
+    Http::fake([
+        '*check_transaction_by_md5' => Http::response([
+            'responseCode' => 1,
+            'responseMessage' => 'Transaction could not be found.',
+            'data' => null,
+        ]),
+    ]);
+
+    $response = app(BakongGateway::class)->checkTransaction($payment);
+
+    expect($response['responseCode'])->toBe(1);
+    Http::assertSent(fn ($request): bool => $request->url() === 'https://sit-api-bakong.nbc.gov.kh/v1/check_transaction_by_md5'
+        && $request->hasHeader('Authorization', 'Bearer test-bakong-token')
+        && $request->data()['md5'] === fakeQrData()['qr_md5']);
 });

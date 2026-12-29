@@ -7,9 +7,9 @@
     @php
         $benefits = [
             ['title' => 'Organized', 'description' => 'Filter instantly by campus, category, price, swap, or free items without scrolling messy feeds.', 'icon' => 'layout-grid'],
-            ['title' => 'Student-only', 'description' => 'Student ID verification keeps listings focused on real classmates across Cambodian universities.', 'icon' => 'user-check'],
+            ['title' => 'Student focused', 'description' => 'School details and a manual student review support a campus-focused marketplace.', 'icon' => 'user-check'],
             ['title' => 'Honest listings', 'description' => 'Structured condition tags, real campus locations, and clear pricing prevent guesswork.', 'icon' => 'star'],
-            ['title' => 'Moderated', 'description' => 'Active spam filtering and one-tap reporting protect students from scams and ghosting.', 'icon' => 'shield'],
+            ['title' => 'Clear handover', 'description' => 'Reservation status and two-party handover confirmation make the order state visible to both students.', 'icon' => 'shield'],
         ];
     @endphp
 

@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\VerifyEmail as VerifyEmailNotification;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'first_name', 'last_name', 'email', 'university', 'major', 'password', 'telegram_username', 'telegram_public'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -35,13 +36,22 @@ class User extends Authenticatable
 
     public function canPublishListings(): bool
     {
-        return app()->environment(['local', 'testing']) || $this->student_verified_at !== null;
+        return app()->environment(['local', 'testing']) || $this->canTrade();
     }
 
     public function canContactSellers(): bool
     {
-        return app()->environment(['local', 'testing'])
-            || ($this->email_verified_at !== null && $this->student_verified_at !== null);
+        return app()->environment(['local', 'testing']) || $this->canTrade();
+    }
+
+    public function canTrade(): bool
+    {
+        return $this->email_verified_at !== null && $this->student_verified_at !== null;
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new VerifyEmailNotification);
     }
 
     /** @return HasMany<Listing, $this> */

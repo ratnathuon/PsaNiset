@@ -1019,7 +1019,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (fullCartBreadcrumbCountEl) fullCartBreadcrumbCountEl.textContent = itemLabel;
             if (fullCartCountLabelEl) fullCartCountLabelEl.textContent = itemLabel;
             if (fullCartSellersEl) {
-                fullCartSellersEl.textContent = `${uniqueSellers} verified ${uniqueSellers === 1 ? 'seller' : 'sellers'}`;
+                fullCartSellersEl.textContent = `${uniqueSellers} ${uniqueSellers === 1 ? 'seller' : 'sellers'}`;
             }
             if (fullCartSubtotalCountEl) fullCartSubtotalCountEl.textContent = String(totalQty);
             if (fullCartSubtotalEl) fullCartSubtotalEl.textContent = formatMoney(totalPrice);
@@ -1397,11 +1397,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (orderableItems.length > 0) {
                 const firstGroup = orderableItems[0];
                 cart = orderableItems.filter((item) =>
-                    String(item.sellerId) === String(firstGroup.sellerId) && item.currency === firstGroup.currency
+                    String(item.sellerId) === String(firstGroup.sellerId)
+                    && item.currency === firstGroup.currency
+                    && (item.pickupSpot || item.campus || '') === (firstGroup.pickupSpot || firstGroup.campus || '')
                 );
                 const remainingCount = orderableItems.length - cart.length;
                 if (remainingCount > 0 && checkoutGroupNoteEl) {
-                    checkoutGroupNoteEl.textContent = `${remainingCount} other cart item(s) from different seller or currency groups will stay in your cart.`;
+                    checkoutGroupNoteEl.textContent = `${remainingCount} other cart item(s) from different seller, currency, or pickup point groups will stay in your cart.`;
                     checkoutGroupNoteEl.classList.remove('hidden');
                 }
             }
@@ -1412,12 +1414,11 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
             const CHECKOUT_KEY = 'psanisit_checkout';
-            const meetupSpotCards = Array.from(checkoutPage.querySelectorAll('[data-meetup-spot]'));
-            const timeSlotButtons = Array.from(checkoutPage.querySelectorAll('[data-time-slot]'));
             const checkoutFields = Array.from(checkoutPage.querySelectorAll('[data-checkout-field]'));
             const continueBtn = checkoutPage.querySelector('[data-checkout-continue]');
             const checkoutForm = checkoutPage.querySelector('[data-checkout-form]');
             const timeSlotInput = checkoutPage.querySelector('[name="meetup_time_slot"]');
+            const pickupSummary = checkoutPage.querySelector('[data-checkout-pickup-summary]');
             const feedbackEl = checkoutPage.querySelector('[data-checkout-feedback]');
             const continueLabel = checkoutPage.querySelector('[data-checkout-button-label]');
 
@@ -1430,6 +1431,15 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             const checkoutState = loadCheckoutState();
+            delete checkoutState.fullName;
+            delete checkoutState.email;
+            delete checkoutState.phone;
+            delete checkoutState.campus;
+            delete checkoutState.meetupSpot;
+
+            if (pickupSummary && cart.length > 0) {
+                pickupSummary.textContent = cart[0].pickupSpot || cart[0].campus || 'Seller pickup point';
+            }
 
             const saveCheckoutState = () => {
                 try {
@@ -1437,32 +1447,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 } catch {
                     // Ignore storage quota errors
                 }
-            };
-
-            const applyMeetupSpotStyles = (selectedTitle) => {
-                meetupSpotCards.forEach((card) => {
-                    const isSelected = card.getAttribute('data-spot-title') === selectedTitle;
-                    const radio = card.querySelector('input[type="radio"]');
-                    if (radio) radio.checked = isSelected;
-                    card.classList.toggle('border-[#006B4F]', isSelected);
-                    card.classList.toggle('bg-[#E8F8EF]', isSelected);
-                    card.classList.toggle('border-[#DCE6F5]', !isSelected);
-                    card.classList.toggle('bg-[#EFF4FD]', !isSelected);
-                });
-            };
-
-            const applyTimeSlotStyles = (selectedSlot) => {
-                timeSlotButtons.forEach((btn) => {
-                    const isSelected = btn.getAttribute('data-time-slot') === selectedSlot;
-                    btn.setAttribute('aria-pressed', String(isSelected));
-                    btn.classList.toggle('bg-[#006B4F]', isSelected);
-                    btn.classList.toggle('text-white', isSelected);
-                    btn.classList.toggle('shadow-2xs', isSelected);
-                    btn.classList.toggle('border', !isSelected);
-                    btn.classList.toggle('border-[#DCE6F5]', !isSelected);
-                    btn.classList.toggle('bg-[#EFF4FD]', !isSelected);
-                    btn.classList.toggle('text-[#0F1B2D]', !isSelected);
-                });
             };
 
             checkoutFields.forEach((field) => {
@@ -1478,33 +1462,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             });
 
-            if (checkoutState.meetupSpot) {
-                applyMeetupSpotStyles(checkoutState.meetupSpot);
-            }
-
-            if (checkoutState.timeSlot) {
-                applyTimeSlotStyles(checkoutState.timeSlot);
-                if (timeSlotInput) timeSlotInput.value = checkoutState.timeSlot;
-            }
-
-            meetupSpotCards.forEach((card) => {
-                card.addEventListener('click', () => {
-                    const title = card.getAttribute('data-spot-title') || '';
-                    checkoutState.meetupSpot = title;
-                    applyMeetupSpotStyles(title);
-                    saveCheckoutState();
-                });
-            });
-
-            timeSlotButtons.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const slot = btn.getAttribute('data-time-slot') || '';
-                    checkoutState.timeSlot = slot;
-                    if (timeSlotInput) timeSlotInput.value = slot;
-                    applyTimeSlotStyles(slot);
-                    saveCheckoutState();
-                });
-            });
+            if (timeSlotInput && checkoutState.timeSlot) timeSlotInput.value = checkoutState.timeSlot;
 
             checkoutForm?.addEventListener('submit', (event) => {
                 const submitButton = event.submitter || continueBtn;

@@ -223,6 +223,12 @@
             </div>
         @endif
 
+        @if ($items->hasPages())
+            <nav class="mt-8" aria-label="Marketplace listing pages">
+                {{ $items->links() }}
+            </nav>
+        @endif
+
         {{-- Bottom Marketplace Callout --}}
         <div class="mt-12 flex flex-col items-start justify-between gap-4 rounded-3xl bg-[#D7F6E4] p-6 sm:flex-row sm:items-center sm:p-8">
             <div>

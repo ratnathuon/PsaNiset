@@ -92,7 +92,7 @@ test('unverified seller can save a draft but cannot publish', function () {
     expect(Listing::query()->where('title', 'Used biology textbook')->value('status'))->toBe('draft');
 });
 
-test('seller listing page only shows that sellers own listings and archive preserves the record', function () {
+test('seller listing page only shows that sellers own listings and delete preserves the record', function () {
     $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
     $seller = $listing->seller;
     $otherTitle = Listing::query()->where('slug', 'lenovo-thinkpad-x1-carbon')->value('title');
@@ -101,6 +101,7 @@ test('seller listing page only shows that sellers own listings and archive prese
         ->get(route('my.listings.index'))
         ->assertOk()
         ->assertSee($listing->title)
+        ->assertSee('Delete')
         ->assertDontSee($otherTitle);
 
     $this->actingAs($seller)
@@ -111,13 +112,13 @@ test('seller listing page only shows that sellers own listings and archive prese
         ->and($listing->fresh()->status)->toBe('archived');
 });
 
-test('empty status filter explains where listings will appear and links back to all listings', function () {
+test('empty deleted status filter explains where listings will appear and links back to all listings', function () {
     $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
 
     $this->actingAs($listing->seller)
         ->get(route('my.listings.index', ['status' => 'archived']))
         ->assertOk()
-        ->assertSee('No archived listings')
+        ->assertSee('No deleted listings')
         ->assertSee('View all listings')
         ->assertSee(route('my.listings.index'), false);
 });

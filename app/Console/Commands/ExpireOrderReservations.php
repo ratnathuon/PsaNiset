@@ -17,7 +17,7 @@ class ExpireOrderReservations extends Command
     public function handle(): int
     {
         $expiredPayments = Payment::query()
-            ->where('provider', 'payway')
+            ->where('provider', 'bakong')
             ->where('status', 'pending')
             ->whereNotNull('expires_at')
             ->where('expires_at', '<=', now())

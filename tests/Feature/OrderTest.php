@@ -17,8 +17,7 @@ function orderPayload(array $listingIds): array
 {
     return [
         'listing_ids' => $listingIds,
-        'meetup_spot' => 'RUPP Hun Sen Library Entrance',
-        'meetup_time_slot' => 'Tomorrow, 10:00 AM – 12:00 PM',
+        'meetup_time_slot' => now('Asia/Phnom_Penh')->addDay()->format('Y-m-d\\TH:i'),
         'buyer_note' => 'I can meet after class.',
     ];
 }
@@ -47,6 +46,7 @@ test('guest checkout redirects to login and signed in buyer can submit a reserva
         'status' => 'pending_seller',
         'currency' => 'USD',
         'subtotal_minor' => $listing->price_minor,
+        'meetup_spot' => $listing->pickup_spot,
     ]);
     $this->assertDatabaseHas('order_items', [
         'order_id' => $order->id,
@@ -56,6 +56,48 @@ test('guest checkout redirects to login and signed in buyer can submit a reserva
     ]);
     expect($listing->fresh()->status)->toBe('reserved')
         ->and($order->expires_at->isFuture())->toBeTrue();
+});
+
+test('checkout derives the meetup point from the listing and rejects invalid meetup times', function () {
+    $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+    $buyer = User::factory()->create();
+
+    $this->actingAs($buyer)
+        ->post(route('orders.store'), array_merge(orderPayload([$listing->id]), [
+            'meetup_spot' => 'Buyer supplied a different place',
+        ]))
+        ->assertRedirect();
+
+    $order = Order::query()->firstOrFail();
+    expect($order->meetup_spot)->toBe($listing->pickup_spot);
+
+    $otherListing = Listing::query()->where('slug', 'lenovo-thinkpad-x1-carbon')->firstOrFail();
+    $otherListing->update(['user_id' => $listing->user_id, 'currency' => $listing->currency]);
+    $listing->update(['status' => 'available']);
+    $this->post(route('orders.store'), orderPayload([$listing->id, $otherListing->id]))
+        ->assertSessionHasErrors('listing_ids');
+
+    $this->post(route('orders.store'), array_merge(orderPayload([$otherListing->id]), [
+        'meetup_time_slot' => now('Asia/Phnom_Penh')->subMinute()->format('Y-m-d\\TH:i'),
+    ]))->assertSessionHasErrors('meetup_time_slot');
+});
+
+test('a single order cannot combine listings with different seller pickup points', function () {
+    $firstListing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+    $secondListing = Listing::query()->where('slug', 'lenovo-thinkpad-x1-carbon')->firstOrFail();
+    $secondListing->update([
+        'user_id' => $firstListing->user_id,
+        'currency' => $firstListing->currency,
+        'pickup_spot' => 'A different seller pickup point',
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('orders.store'), orderPayload([$firstListing->id, $secondListing->id]))
+        ->assertSessionHasErrors('listing_ids');
+
+    expect(Order::query()->count())->toBe(0)
+        ->and($firstListing->fresh()->status)->toBe('available')
+        ->and($secondListing->fresh()->status)->toBe('available');
 });
 
 test('buyer cannot order listings from multiple sellers or unavailable items', function () {

@@ -2,7 +2,7 @@
 
 @section('title', 'Create account — PsaNisit')
 @section('aside-heading', 'Join your campus student marketplace.')
-@section('aside-description', 'Create a verified student profile with your university, school email, and major to start buying, swapping, or giving away items.')
+@section('aside-description', 'Create your account with university details and verify your school email. Student identity review is completed separately before trading.')
 
 @section('content')
     <div>
@@ -104,10 +104,11 @@
                     value="{{ old('email') }}"
                     required
                     autocomplete="email"
-                    placeholder="student@rupp.edu.kh"
+                    placeholder="student@your-school.edu.kh"
                     class="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#026B4A] focus:bg-white focus:ring-2 focus:ring-[#026B4A]/15 focus:outline-none @error('email') border-rose-400 @enderror"
                 >
             </div>
+            <p class="mt-1 text-xs text-slate-500">Use the school email you can access. Microsoft 365/Outlook addresses are supported.</p>
             @error('email')
                 <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
             @enderror

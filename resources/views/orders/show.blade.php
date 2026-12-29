@@ -72,11 +72,11 @@
 
             @if ($latestPayment)
                 <p class="mt-4 rounded-2xl border px-4 py-3 text-sm {{ $latestPayment->status === 'paid' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-slate-200 bg-slate-50 text-slate-700' }}">
-                    PayWay payment: <strong>{{ ucfirst($latestPayment->status) }}</strong>
+                    Bakong KHQR payment: <strong>{{ ucfirst($latestPayment->status) }}</strong>
                     @if ($latestPayment->status === 'paid')
-                        · verified {{ $latestPayment->paid_at?->diffForHumans() }}. Payment was collected by the marketplace account; seller payout is handled separately.
+                        · verified {{ $latestPayment->paid_at?->diffForHumans() }} by the server after Bakong confirmed the transaction.
                     @elseif ($latestPayment->status === 'pending')
-                        · waiting for PayWay confirmation. Do not pay again while this is pending.
+                        · waiting for Bakong confirmation. Do not pay again while this is pending.
                     @endif
                 </p>
             @endif
@@ -121,15 +121,15 @@
                 </a>
                 @if (in_array($order->status, ['pending_seller', 'accepted'], true))
                     @if ($order->status === 'accepted' && $order->buyer_id === auth()->id() && $order->subtotal_minor > 0 && $latestPayment?->status !== 'paid')
-                        @if (app(\App\Services\PayWayGateway::class)->enabled())
-                            <form method="POST" action="{{ route('payments.payway.start', $order) }}">
+                        @if (app(\App\Services\BakongGateway::class)->enabled())
+                            <form method="POST" action="{{ route('payments.bakong.start', $order) }}">
                                 @csrf
                                 <button type="submit" class="rounded-full bg-sky-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-700">
-                                    Pay by KHQR with Bakong or another bank app · {{ $order->currency }} {{ $order->currency === 'KHR' ? number_format($order->subtotal_minor) : number_format($order->subtotal_minor / 100, 2) }}
+                                    Pay with Bakong KHQR · {{ $order->currency }} {{ $order->currency === 'KHR' ? number_format($order->subtotal_minor) : number_format($order->subtotal_minor / 100, 2) }}
                                 </button>
                             </form>
                         @else
-                            <p class="self-center text-xs text-slate-500">Online payment is disabled until PayWay merchant settings are configured. You can still pay the seller at the meetup.</p>
+                            <p class="self-center text-xs text-slate-500">Bakong KHQR is disabled until SIT/production merchant settings are configured. You can still pay the seller at the meetup.</p>
                         @endif
                     @endif
                     @if ($order->seller_id === auth()->id() && $order->status === 'pending_seller')
@@ -166,7 +166,7 @@
                         </div>
                     @endif
                     @if ($hasActivePendingPayment)
-                        <p role="status" class="self-center text-xs text-amber-800">A PayWay attempt is still pending. Cancellation is available after its 30-minute window expires or PayWay reports its final status.</p>
+                        <p role="status" class="self-center text-xs text-amber-800">A Bakong payment attempt is still pending. Cancellation is available after its QR window expires or Bakong reports its final status.</p>
                     @elseif (! $order->buyer_handover_confirmed_at && ! $order->seller_handover_confirmed_at)
                         <form method="POST" action="{{ route('orders.cancel', $order) }}" onsubmit="return confirm('{{ $latestPayment?->status === 'paid' ? 'Request cancellation and start refund processing? Listings will stay reserved until the refund is confirmed.' : 'Cancel this order and release its listings?' }}');">
                             @csrf

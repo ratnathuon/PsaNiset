@@ -67,6 +67,27 @@ test('marketplace filters listings by type, campus, and search query', function 
         ->assertStatus(200);
 });
 
+test('marketplace paginates results and keeps filters when moving between pages', function () {
+    $template = Listing::query()->available()->firstOrFail();
+    foreach (range(1, 25) as $index) {
+        $copy = $template->replicate();
+        $copy->slug = 'pagination-item-'.$index;
+        $copy->title = 'Pagination Item '.$index;
+        $copy->save();
+    }
+
+    $this->get(route('marketplace', ['q' => 'Pagination Item']))
+        ->assertOk()
+        ->assertSee('Pagination Item 25')
+        ->assertSee('page=2', false)
+        ->assertSee('q=Pagination', false);
+
+    $this->get(route('marketplace', ['q' => 'Pagination Item', 'page' => 2]))
+        ->assertOk()
+        ->assertSee('Pagination Item 1')
+        ->assertDontSee('Pagination Item 25');
+});
+
 test('seller can mark an available listing sold and it disappears from marketplace browse', function () {
     $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
 

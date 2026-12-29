@@ -41,7 +41,7 @@ class ListingController extends Controller
                 'reserved' => 'Reserved',
                 'draft' => 'Drafts',
                 'sold' => 'Sold',
-                'archived' => 'Archived',
+                'archived' => 'Deleted',
             ],
         ]);
     }
@@ -190,7 +190,7 @@ class ListingController extends Controller
     }
 
     /**
-     * Archive a seller-owned listing.
+     * Delete a seller-owned listing from the marketplace while preserving history.
      */
     public function destroy(Listing $listing): RedirectResponse
     {
@@ -200,7 +200,7 @@ class ListingController extends Controller
 
         return redirect()
             ->route('my.listings.index')
-            ->with('status', 'Your listing was archived. Its history and photos are preserved.');
+            ->with('status', 'Your listing was deleted from the marketplace. Its history and photos are preserved in deleted listings.');
     }
 
     /**

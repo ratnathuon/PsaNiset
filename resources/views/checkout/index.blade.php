@@ -4,6 +4,9 @@
 
 @section('content')
     <div data-checkout-page class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        @php
+            $needsTradeVerification = ! auth()->user()->canContactSellers();
+        @endphp
         {{-- Top Breadcrumb Bar --}}
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
@@ -37,7 +40,17 @@
         {{-- Main 2-Column Checkout Grid --}}
         <form method="POST" action="{{ route('orders.store') }}" data-checkout-form>
             @csrf
-            <input type="hidden" name="meetup_time_slot" value="Today, 2:00 – 4:00 PM">
+        @if ($needsTradeVerification)
+            <div role="alert" class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                <p class="font-semibold">Verification is required before you can reserve an item.</p>
+                @if (! auth()->user()->hasVerifiedEmail())
+                    <p class="mt-1">Verify your school email first. <a class="font-semibold underline underline-offset-2" href="{{ route('verification.notice') }}">Open email verification</a>.</p>
+                @endif
+                @if (! auth()->user()->student_verified_at)
+                    <p class="mt-1">Your student identity review has not been completed yet.</p>
+                @endif
+            </div>
+        @endif
         <div class="mt-6 grid items-start gap-6 lg:grid-cols-12">
             {{-- Left Column: Buyer Details + Campus Meetup Spot & Time Slot --}}
             <div class="space-y-6 lg:col-span-8">
@@ -53,49 +66,18 @@
                     </div>
 
                     <div class="mt-5 grid gap-4 sm:grid-cols-2">
-                        <label class="block rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-3 focus-within:border-[#006B4F]">
-                            <span class="block text-[10px] font-bold tracking-wider text-slate-500 uppercase">Full Name</span>
-                            <input
-                                type="text"
-                                name="full_name"
-                                data-checkout-field="fullName"
-                                value="{{ auth()->user()?->name ?? 'Sokha Chan' }}"
-                                class="mt-1 w-full bg-transparent text-sm font-semibold text-[#0F1B2D] focus:outline-none"
-                            >
-                        </label>
-
-                        <label class="block rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-3 focus-within:border-[#006B4F]">
-                            <span class="block text-[10px] font-bold tracking-wider text-slate-500 uppercase">University Email</span>
-                            <input
-                                type="email"
-                                name="university_email"
-                                data-checkout-field="email"
-                                value="{{ auth()->user()?->email ?? 'sokha.chan@rupp.edu.kh' }}"
-                                class="mt-1 w-full bg-transparent text-sm font-semibold text-[#0F1B2D] focus:outline-none"
-                            >
-                        </label>
-
-                        <label class="block rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-3 focus-within:border-[#006B4F]">
-                            <span class="block text-[10px] font-bold tracking-wider text-slate-500 uppercase">Phone / Telegram</span>
-                            <input
-                                type="text"
-                                name="phone"
-                                data-checkout-field="phone"
-                                value="+855 12 345 678"
-                                class="mt-1 w-full bg-transparent text-sm font-semibold text-[#0F1B2D] focus:outline-none"
-                            >
-                        </label>
-
-                        <label class="block rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-3 focus-within:border-[#006B4F]">
-                            <span class="block text-[10px] font-bold tracking-wider text-slate-500 uppercase">Home Campus</span>
-                            <input
-                                type="text"
-                                name="home_campus"
-                                data-checkout-field="campus"
-                                value="{{ auth()->user()?->university ?? 'Royal University of Phnom Penh (RUPP)' }}"
-                                class="mt-1 w-full bg-transparent text-sm font-semibold text-[#0F1B2D] focus:outline-none"
-                            >
-                        </label>
+                        <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-3">
+                            <span class="block text-[10px] font-bold tracking-wider text-slate-500 uppercase">Account name</span>
+                            <p class="mt-1 text-sm font-semibold text-[#0F1B2D]">{{ auth()->user()->name }}</p>
+                        </div>
+                        <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-3">
+                            <span class="block text-[10px] font-bold tracking-wider text-slate-500 uppercase">School email</span>
+                            <p class="mt-1 break-all text-sm font-semibold text-[#0F1B2D]">{{ auth()->user()->email }}</p>
+                        </div>
+                        <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-3 sm:col-span-2">
+                            <span class="block text-[10px] font-bold tracking-wider text-slate-500 uppercase">University</span>
+                            <p class="mt-1 text-sm font-semibold text-[#0F1B2D]">{{ auth()->user()->university }}</p>
+                        </div>
                     </div>
                 </section>
 
@@ -105,74 +87,25 @@
                         2. Campus Meetup Spot &amp; Time Slot
                     </h2>
 
-                    @php
-                        $meetupSpots = [
-                            [
-                                'id' => 'rupp-library',
-                                'title' => 'RUPP Hun Sen Library Entrance',
-                                'subtitle' => 'Public campus area · Security nearby · Ideal for textbook & calculator pickup',
-                                'recommended' => true,
-                            ],
-                            [
-                                'id' => 'itc-gate',
-                                'title' => 'ITC Main Gate Student Hub',
-                                'subtitle' => 'Institute of Technology of Cambodia · Main entrance bench',
-                                'recommended' => false,
-                            ],
-                        ];
-
-                        $timeSlots = [
-                            'Today, 2:00 – 4:00 PM',
-                            'Tomorrow, 10:00 AM – 12:00 PM',
-                            'Tomorrow, 3:00 – 5:00 PM',
-                        ];
-                    @endphp
-
-                    <div class="mt-5 space-y-3">
-                        @foreach ($meetupSpots as $index => $spot)
-                            <label
-                                data-meetup-spot
-                                data-spot-title="{{ $spot['title'] }}"
-                                class="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border p-4 transition {{ $index === 0 ? 'border-[#006B4F] bg-[#E8F8EF]' : 'border-[#DCE6F5] bg-[#EFF4FD] hover:border-emerald-300' }}"
-                            >
-                                <div class="flex items-start gap-3.5">
-                                    <input
-                                        type="radio"
-                                        name="meetup_spot"
-                                        value="{{ $spot['title'] }}"
-                                        {{ $index === 0 ? 'checked' : '' }}
-                                        class="mt-1 h-4 w-4 accent-[#006B4F]"
-                                    >
-                                    <div>
-                                        <p class="text-sm font-bold text-[#0F1B2D]">{{ $spot['title'] }}</p>
-                                        <p class="mt-0.5 text-xs text-slate-500">{{ $spot['subtitle'] }}</p>
-                                    </div>
-                                </div>
-
-                                @if ($spot['recommended'])
-                                    <span class="shrink-0 rounded-full bg-[#D7F6E4] px-3 py-1 text-[11px] font-semibold text-[#006B4F]">
-                                        Recommended &middot; Free
-                                    </span>
-                                @endif
-                            </label>
-                        @endforeach
+                    <div class="mt-5 rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] p-4">
+                        <p class="text-xs font-bold text-[#0F1B2D]">Seller's public pickup point</p>
+                        <p data-checkout-pickup-summary class="mt-1 text-sm text-slate-700">The pickup point for your selected listings will appear here.</p>
+                        <p class="mt-2 text-xs leading-relaxed text-slate-500">The order uses the public pickup point selected by the seller. Agree on any change with the seller before meeting.</p>
                     </div>
 
-                    <div class="mt-6">
-                        <p class="text-xs font-bold text-[#0F1B2D]">Select Meetup Time Slot</p>
-                        <div class="mt-3 flex flex-wrap items-center gap-2.5">
-                            @foreach ($timeSlots as $index => $slot)
-                                <button
-                                    type="button"
-                                    data-time-slot="{{ $slot }}"
-                                    aria-pressed="{{ $index === 0 ? 'true' : 'false' }}"
-                                    class="rounded-full px-4 py-2 text-xs font-semibold transition {{ $index === 0 ? 'bg-[#006B4F] text-white shadow-2xs' : 'border border-[#DCE6F5] bg-[#EFF4FD] text-[#0F1B2D] hover:border-emerald-300' }}"
-                                >
-                                    {{ $slot }}
-                                </button>
-                            @endforeach
-                        </div>
-                    </div>
+                    <label for="meetup_time_slot" class="mt-5 block text-xs font-bold text-[#0F1B2D]">Propose a meetup date and time (Phnom Penh)</label>
+                    <input
+                        id="meetup_time_slot"
+                        name="meetup_time_slot"
+                        type="datetime-local"
+                        required
+                        min="{{ now('Asia/Phnom_Penh')->format('Y-m-d\\TH:i') }}"
+                        max="{{ now('Asia/Phnom_Penh')->addDays(30)->format('Y-m-d\\TH:i') }}"
+                        value="{{ old('meetup_time_slot') }}"
+                        data-checkout-field="timeSlot"
+                        class="mt-2 w-full rounded-xl border border-[#DCE6F5] bg-white px-3.5 py-3 text-sm text-[#0F1B2D] focus:border-[#006B4F] focus:outline-none"
+                    >
+                    <p class="mt-1 text-xs text-slate-500">This is a proposal. The seller can confirm the time in the order conversation.</p>
 
                     <label class="mt-6 block rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-3 focus-within:border-[#006B4F]">
                         <span class="block text-[10px] font-bold tracking-wider text-slate-500 uppercase">
@@ -182,8 +115,8 @@
                             type="text"
                             name="buyer_note"
                             data-checkout-field="note"
-                            value="Hi! I'll be near the Hun Sen Library steps wearing a white RUPP hoodie."
-                            placeholder="Hi! I'll be near the Hun Sen Library steps wearing a white RUPP hoodie."
+                            value="{{ old('buyer_note') }}"
+                            placeholder="Optional: share a useful detail for arranging the meetup."
                             class="mt-1 w-full bg-transparent text-sm font-medium text-[#0F1B2D] placeholder:text-slate-400 focus:outline-none"
                         >
                     </label>
@@ -232,9 +165,10 @@
                         <button
                             type="submit"
                             data-checkout-continue
+                            @disabled($needsTradeVerification)
                             class="flex w-full items-center justify-center gap-2 rounded-full bg-[#006B4F] px-5 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-[#00553E]"
                         >
-                            <span data-checkout-button-label>Request reservation</span>
+                            <span data-checkout-button-label>{{ $needsTradeVerification ? 'Verification required' : 'Request reservation' }}</span>
                             <x-lucide-arrow-right class="h-4 w-4" aria-hidden="true" />
                         </button>
                         <p data-checkout-feedback role="status" aria-live="polite" class="hidden text-center text-xs font-medium text-slate-600"></p>

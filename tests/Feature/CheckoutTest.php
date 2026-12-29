@@ -28,7 +28,7 @@ test('checkout requires sign in', function () {
         ->assertRedirect(route('login'));
 });
 
-test('checkout and meetup page renders account details, meetup choices, and server reservation form', function () {
+test('checkout shows signed in account details, a proposed date, and server reservation form', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('checkout'))
         ->assertStatus(200)
@@ -37,13 +37,26 @@ test('checkout and meetup page renders account details, meetup choices, and serv
         ->assertSee('Checkout &amp; Meetup', false)
         ->assertSee('1. Your Student Account')
         ->assertSee('2. Campus Meetup Spot &amp; Time Slot', false)
-        ->assertSee('RUPP Hun Sen Library Entrance')
-        ->assertSee('ITC Main Gate Student Hub')
-        ->assertSee('Today, 2:00 – 4:00 PM')
+        ->assertSee('data-checkout-pickup-summary', false)
+        ->assertSee('type="datetime-local"', false)
+        ->assertDontSee('+855 12 345 678')
         ->assertSee('Order Review')
         ->assertSee('Request reservation')
         ->assertSee('data-checkout-button-label', false)
         ->assertSee('aria-live="polite"', false)
         ->assertSee(route('orders.store'), false)
         ->assertSee('Back to Cart');
+});
+
+test('production checkout explains verification requirements and disables reservation until both checks pass', function () {
+    $this->app->detectEnvironment(fn () => 'production');
+    $buyer = User::factory()->unverified()->create(['student_verified_at' => null]);
+
+    $this->actingAs($buyer)
+        ->get(route('checkout'))
+        ->assertOk()
+        ->assertSee('Verify your school email first.')
+        ->assertSee('Your student identity review has not been completed yet.')
+        ->assertSee('disabled', false)
+        ->assertSee('Verification required');
 });

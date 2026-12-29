@@ -83,7 +83,7 @@
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <h2 class="truncate text-base font-bold text-slate-900">{{ $listing->title }}</h2>
-                                <span class="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase {{ $statusClass }}">{{ $listing->status }}</span>
+                                <span class="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase {{ $statusClass }}">{{ $listing->status === 'archived' ? 'Deleted' : $listing->status }}</span>
                             </div>
                             <p class="mt-1 text-sm font-semibold text-[#006B4F]">{{ $priceLabel }}</p>
                             <p class="mt-1 text-xs text-slate-500">{{ $listing->campus }} · {{ $listing->condition }} · Updated {{ $listing->updated_at->diffForHumans() }}</p>
@@ -110,11 +110,11 @@
                             @endif
 
                             @if (in_array($listing->status, ['available', 'draft'], true))
-                                <form method="POST" action="{{ route('my.listings.destroy', $listing) }}" onsubmit="return confirm('Archive this listing? It will be hidden from the marketplace and its history will be kept.');">
+                                <form method="POST" action="{{ route('my.listings.destroy', $listing) }}" onsubmit="return confirm('Delete this listing? It will be removed from the marketplace and kept as deleted history.');">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="rounded-full border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50">
-                                        Archive
+                                        Delete
                                     </button>
                                 </form>
                             @endif

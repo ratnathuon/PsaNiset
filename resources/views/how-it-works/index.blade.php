@@ -13,7 +13,7 @@
                     Six simple steps from listing to campus handover
                 </h1>
                 <p class="mt-4 text-sm leading-relaxed text-emerald-100/90 sm:text-base">
-                    Scroll down to watch the campus path sweep through each stage—from verifying your student ID to completing a safe deal in person.
+                    Follow the steps from creating a listing to confirming an in-person handover. Student identity review is required before trading.
                 </p>
 
                 <div class="mt-7 flex flex-wrap items-center gap-3">
@@ -97,10 +97,10 @@
                                 <span class="rounded-full bg-[#D7F6E4] px-3 py-0.5 text-[11px] font-semibold text-[#003C2D]">Under 1 minute</span>
                             </div>
                             <h3 class="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                                Verify your student ID
+                                Create and verify your account
                             </h3>
                             <p class="mt-3 text-sm leading-relaxed text-slate-700 sm:text-base">
-                                Create your PsaNisit profile using your Cambodian university, school email, and major so classmates know every deal is verified student-to-student.
+                                Create your profile with your university, school email, and major. Verify your email, then complete the separate student review before trading.
                             </p>
                         </article>
                     </div>
@@ -113,12 +113,12 @@
                                         <img src="{{ asset('images/PsaNisitLogo.jpg') }}" alt="PsaNisit Logo" class="h-8 w-8 rounded-lg object-cover">
                                         <div>
                                             <p class="text-xs font-bold text-slate-900">PsaNisit Student Pass</p>
-                                            <p class="text-[11px] text-slate-500">Verified Campus Member</p>
+                                            <p class="text-[11px] text-slate-500">Student review complete</p>
                                         </div>
                                     </div>
                                     <span class="inline-flex items-center gap-1 rounded-full bg-[#D7F6E4] px-2.5 py-1 text-[11px] font-semibold text-[#026B4A]">
                                         <x-lucide-shield-check class="h-3.5 w-3.5" aria-hidden="true" />
-                                        <span>Verified</span>
+                                        <span>Student verified</span>
                                     </span>
                                 </div>
 
@@ -452,16 +452,7 @@
                                     </span>
                                     <h4 class="text-base font-bold text-slate-900">Handover Completed!</h4>
                                 </div>
-                                <p class="mt-1 text-xs text-slate-500">Zero platform fees · Verified peer exchange</p>
-
-                                <div class="mt-3 flex items-center justify-center gap-1 text-amber-400">
-                                    @for ($star = 0; $star < 5; $star++)
-                                        <x-lucide-star data-handover-star class="h-4 w-4 fill-amber-400" aria-hidden="true" />
-                                    @endfor
-                                </div>
-                                <p class="mt-2 text-xs font-medium italic text-slate-600">
-                                    “Fast meetup at ITC library, book was just like new!”
-                                </p>
+                                <p class="mt-1 text-xs text-slate-500">Both students confirmed the handover</p>
                             </div>
                         </div>
                     </div>
@@ -474,13 +465,13 @@
                         >
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-[11px] font-bold tracking-[0.16em] text-[#026B4A] uppercase">Step 06</span>
-                                <span class="rounded-full bg-[#D7F6E4] px-3 py-0.5 text-[11px] font-semibold text-[#003C2D]">Peer trust rating</span>
+                                <span class="rounded-full bg-[#D7F6E4] px-3 py-0.5 text-[11px] font-semibold text-[#003C2D]">Both confirmations</span>
                             </div>
                             <h3 class="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                                 Deal completed
                             </h3>
                             <p class="mt-3 text-sm leading-relaxed text-slate-700 sm:text-base">
-                                Pay cash or ABA directly in person with zero middleman fees, confirm the handover, and leave a rating to build campus trust.
+                                Agree on payment or swap details, confirm the handover in the order, and have the other student confirm too.
                             </p>
                         </article>
                     </div>
@@ -575,7 +566,7 @@
                             Ready to make your first campus deal?
                         </h2>
                         <p data-rope-cta-item class="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-emerald-100/90">
-                            Explore active listings at RUPP, ITC, NUM, AUPP, CADT, and more—or create your verified student account now.
+                            Explore active listings at RUPP, ITC, NUM, AUPP, CADT, and more—or create your account and complete student review.
                         </p>
                         <div data-rope-cta-item class="mt-7 flex flex-wrap items-center justify-center gap-3">
                             <a

@@ -39,7 +39,7 @@
                         </h1>
 
                         <p class="mt-4 text-sm leading-relaxed text-emerald-100/85">
-                            @yield('aside-description', 'Connect directly with verified university peers across Cambodia for textbooks, electronics, and dorm essentials with zero fees.')
+                            @yield('aside-description', 'Create an account to browse and manage campus listings. Student verification is required before trading.')
                         </p>
 
                         <ul class="mt-6 space-y-3 text-sm text-emerald-50/90">
@@ -47,7 +47,7 @@
                                 <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-emerald-300">
                                     <x-lucide-shield-check class="h-4 w-4" aria-hidden="true" />
                                 </span>
-                                <span>Verified student community using your university and school email</span>
+                                <span>University details, school email verification, and manual student review</span>
                             </li>
                             <li class="flex items-start gap-3">
                                 <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-emerald-300">

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreOrderRequest;
 use App\Models\Listing;
 use App\Models\Order;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +38,7 @@ class OrderController extends Controller
     {
         $buyer = $request->user();
 
-        if (! app()->environment(['local', 'testing']) && (! $buyer->email_verified_at || ! $buyer->student_verified_at)) {
+        if (! $buyer->canContactSellers()) {
             throw ValidationException::withMessages([
                 'verification' => 'Verify your school email and student account before placing an order.',
             ]);
@@ -75,6 +76,16 @@ class OrderController extends Controller
                 ]);
             }
 
+            $pickupPoints = $listings->map(fn (Listing $listing): string => trim((string) (
+                $listing->pickup_spot ?: $listing->pickup_campus ?: $listing->campus
+            )))->unique();
+
+            if ($pickupPoints->count() !== 1 || $pickupPoints->first() === '') {
+                throw ValidationException::withMessages([
+                    'listing_ids' => 'Check out items that share the same seller pickup point. Place separate requests for other pickup points.',
+                ]);
+            }
+
             $sellerId = (int) $sellerIds->first();
             $currency = (string) $currencies->first();
             $subtotalMinor = (int) $listings->sum(fn (Listing $listing): int => $listing->price_minor ?? 0);
@@ -86,8 +97,12 @@ class OrderController extends Controller
                 'status' => 'pending_seller',
                 'currency' => $currency,
                 'subtotal_minor' => $subtotalMinor,
-                'meetup_spot' => $data['meetup_spot'],
-                'meetup_time_slot' => $data['meetup_time_slot'],
+                'meetup_spot' => (string) $pickupPoints->first(),
+                'meetup_time_slot' => CarbonImmutable::createFromFormat(
+                    '!Y-m-d\\TH:i',
+                    $data['meetup_time_slot'],
+                    'Asia/Phnom_Penh',
+                )->format('D, d M Y, g:i A').' (Phnom Penh time)',
                 'buyer_note' => $data['buyer_note'] ?? null,
                 'expires_at' => now()->addHours(2),
             ]);
@@ -231,7 +246,7 @@ class OrderController extends Controller
 
             if ($pendingPayment) {
                 throw ValidationException::withMessages([
-                    'order' => 'A PayWay payment is still pending. Wait for its 30 minute payment window to end before cancelling this order.',
+                    'order' => 'A Bakong payment is still pending. Wait for its QR window to end before cancelling this order.',
                 ]);
             }
 

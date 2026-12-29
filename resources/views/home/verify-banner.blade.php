@@ -14,9 +14,9 @@
             $slides = [
                 [
                     'eyebrow' => 'Student verification',
-                    'title' => 'Verify your student ID',
-                    'description' => 'Unlock verified badges, direct campus chat, and priority swaps across your university community.',
-                    'cta' => 'Get verified now',
+                    'title' => 'Verify your school email',
+                    'description' => 'Confirm access to your school inbox. Student identity is reviewed separately before trading features are unlocked.',
+                    'cta' => 'Learn about verification',
                     'href' => '#safety',
                 ],
                 [
@@ -27,9 +27,9 @@
                     'href' => '#safety',
                 ],
                 [
-                    'eyebrow' => '1.5% service fees',
-                    'title' => 'Lowest fees',
-                    'description' => 'List textbooks, calculators, and dorm essentials in under a minute with zero commission fees.',
+                    'eyebrow' => 'Campus marketplace',
+                    'title' => 'List essentials for your campus',
+                    'description' => 'Share textbooks, calculators, and dorm essentials with students at your university.',
                     'cta' => 'Start listing',
                     'href' => route('my.listings.create'),
                 ],

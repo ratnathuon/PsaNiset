@@ -53,15 +53,15 @@ class MarketplaceController extends Controller
             ->when($filters['type'] !== 'all', fn (Builder $query) => $query->where('type', $filters['type']))
             ->when(ctype_digit($filters['seller']), fn (Builder $query) => $query->where('user_id', (int) $filters['seller']))
             ->when($filters['sort'] === 'price_asc', function (Builder $query): void {
-                $query->orderBy('currency')->orderByRaw('CASE WHEN price_minor IS NULL THEN 1 ELSE 0 END')->orderBy('price_minor');
+                $query->orderBy('currency')->orderByRaw('CASE WHEN price_minor IS NULL THEN 1 ELSE 0 END')->orderBy('price_minor')->orderBy('id');
             })
             ->when($filters['sort'] === 'price_desc', function (Builder $query): void {
-                $query->orderBy('currency')->orderByRaw('CASE WHEN price_minor IS NULL THEN 1 ELSE 0 END')->orderByDesc('price_minor');
+                $query->orderBy('currency')->orderByRaw('CASE WHEN price_minor IS NULL THEN 1 ELSE 0 END')->orderByDesc('price_minor')->orderBy('id');
             })
-            ->when(! in_array($filters['sort'], ['price_asc', 'price_desc'], true), fn (Builder $query) => $query->orderByDesc('published_at'))
-            ->get()
-            ->map(fn (Listing $listing): array => $this->toViewData($listing))
-            ->values();
+            ->when(! in_array($filters['sort'], ['price_asc', 'price_desc'], true), fn (Builder $query) => $query->orderByDesc('published_at')->orderByDesc('id'))
+            ->paginate(24)
+            ->withQueryString()
+            ->through(fn (Listing $listing): array => $this->toViewData($listing));
 
         return view('marketplace.index', [
             'items' => $listings,

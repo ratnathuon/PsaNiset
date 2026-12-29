@@ -9,7 +9,7 @@ test('homepage renders all PsaNisit marketplace sections and local assets exist'
 
     $response->assertStatus(200)
         ->assertSee('PsaNisit')
-        ->assertSee('Verify your student ID')
+        ->assertSee('Verify your school email')
         ->assertSee('Shop by category')
         ->assertSee('On the campus market')
         ->assertSee('Discover free items')

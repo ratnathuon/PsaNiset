@@ -10,7 +10,7 @@
                     Trade smart, stay safe
                 </h2>
                 <p class="mt-3 text-sm leading-relaxed text-emerald-100/85">
-                    Every listing and conversation on PsaNisit is built around verified students and safe daytime campus meetups.
+                    Student verification is reviewed before trading. Arrange a public campus meetup and confirm the order in PsaNisit after handover.
                 </p>
 
                 <a
@@ -25,9 +25,9 @@
             @php
                 $tips = [
                     ['title' => 'Meet on campus in public', 'body' => 'Choose busy spots like campus libraries, student halls, or main gates during daylight hours.', 'icon' => 'map-pin'],
-                    ['title' => 'Inspect before you pay', 'body' => 'Check books, chargers, and electronics thoroughly in person before transferring cash or ABA.', 'icon' => 'eye'],
-                    ['title' => 'Chat only on PsaNisit', 'body' => 'Keep messages and pickup agreements inside the platform so moderation can help if needed.', 'icon' => 'message-square'],
-                    ['title' => 'Report suspicious activity', 'body' => 'Flag misleading listings or unverified behavior in one tap so campus moderators can review quickly.', 'icon' => 'flag'],
+                    ['title' => 'Inspect before handover', 'body' => 'Check the item in person and agree on payment or swap details before confirming the handover in your order.', 'icon' => 'eye'],
+                    ['title' => 'Contact the seller directly', 'body' => 'Use the seller’s public Telegram contact when available, then agree on a public campus meetup.', 'icon' => 'message-square'],
+                    ['title' => 'Use a public meetup point', 'body' => 'Meet during the day in a busy campus location. Do not share payment credentials or verification codes.', 'icon' => 'map-pin'],
                 ];
             @endphp
 
@@ -45,53 +45,4 @@
         </div>
     </div>
 
-    <div data-trust-stats class="mt-8 grid gap-6 border-b border-slate-200/80 pb-8 text-center sm:grid-cols-3">
-        <div class="flex flex-col items-center gap-2">
-            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-[#026B4A]">
-                <x-lucide-shield-check class="h-4 w-4" aria-hidden="true" />
-            </span>
-            <p
-                data-stat-counter
-                data-count-from="0"
-                data-count-to="1200"
-                data-suffix="+"
-                class="text-2xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-3xl"
-            >
-                1,200+
-            </p>
-            <p class="text-xs font-semibold text-slate-700">Verified student accounts</p>
-        </div>
-
-        <div class="flex flex-col items-center gap-2">
-            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-[#026B4A]">
-                <x-lucide-circle-dollar-sign class="h-4 w-4" aria-hidden="true" />
-            </span>
-            <p
-                data-stat-counter
-                data-count-from="100"
-                data-count-to="1.5"
-                data-suffix="%"
-                class="text-2xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-3xl"
-            >
-                1.5%
-            </p>
-            <p class="text-xs font-semibold text-slate-700">1.5% service fees</p>
-        </div>
-
-        <div class="flex flex-col items-center gap-2">
-            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-[#026B4A]">
-                <x-lucide-graduation-cap class="h-4 w-4" aria-hidden="true" />
-            </span>
-            <p
-                data-stat-counter
-                data-count-from="0"
-                data-count-to="10"
-                data-suffix="+"
-                class="text-2xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-3xl"
-            >
-                10+
-            </p>
-            <p class="text-xs font-semibold text-slate-700">Built for Cambodian campuses</p>
-        </div>
-    </div>
 </section>
