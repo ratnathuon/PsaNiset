@@ -2,10 +2,12 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ListingController as AdminListingController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\MarketplaceController;
+use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -29,6 +31,9 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::post('/marketplace/{slug}/report', [ReportController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('marketplace.report');
 });
 
 Route::middleware(['auth', 'admin'])
@@ -47,4 +52,8 @@ Route::middleware(['auth', 'admin'])
         Route::put('/listings/{listing}', [AdminListingController::class, 'update'])->name('listings.update');
         Route::patch('/listings/{listing}/remove', [AdminListingController::class, 'remove'])->name('listings.remove');
         Route::patch('/listings/{listing}/restore', [AdminListingController::class, 'restore'])->name('listings.restore');
+
+        Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
+        Route::patch('/reports/{report}/dismiss', [AdminReportController::class, 'dismiss'])->name('reports.dismiss');
+        Route::patch('/reports/{report}/remove-listing', [AdminReportController::class, 'removeListing'])->name('reports.remove-listing');
     });

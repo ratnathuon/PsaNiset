@@ -71,6 +71,27 @@
                         <x-lucide-arrow-right class="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden="true" />
                     </span>
                 </a>
+
+                <a
+                    href="{{ route('admin.reports.index') }}"
+                    class="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-[#F8FAFF] p-5 transition hover:border-emerald-300 hover:bg-emerald-50/40"
+                >
+                    <div>
+                        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#D7F6E4] text-[#006B4F]">
+                            <x-lucide-flag class="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <h2 class="mt-4 text-base font-bold text-slate-900 group-hover:text-[#026B4A]">
+                            Review Reports
+                        </h2>
+                        <p class="mt-1 text-xs leading-relaxed text-slate-600">
+                            Review reported listings, dismiss invalid reports, or remove listings using shared moderation rules.
+                        </p>
+                    </div>
+                    <span class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#026B4A]">
+                        <span>Open queue</span>
+                        <x-lucide-arrow-right class="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden="true" />
+                    </span>
+                </a>
             </div>
         </div>
     </section>

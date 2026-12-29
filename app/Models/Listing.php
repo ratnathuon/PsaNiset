@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -91,6 +93,48 @@ class Listing extends Model
     }
 
     /**
+     * Get the reports submitted against this listing.
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class);
+    }
+
+    /**
+     * Remove this listing and mark all of its open reports as actioned.
+     *
+     * Returns false without modifying the listing if it is already removed.
+     */
+    public function removeBy(User $admin, string $reason): bool
+    {
+        if ($this->status === self::STATUS_REMOVED) {
+            return false;
+        }
+
+        $now = now();
+
+        DB::transaction(function () use ($admin, $reason, $now): void {
+            $this->previous_status = $this->status;
+            $this->status = self::STATUS_REMOVED;
+            $this->removed_reason = $reason;
+            $this->removed_by = $admin->id;
+            $this->removed_at = $now;
+            $this->save();
+
+            $this->reports()
+                ->open()
+                ->update([
+                    'status' => Report::STATUS_ACTIONED,
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => $now,
+                    'resolution_note' => $reason,
+                ]);
+        });
+
+        return true;
+    }
+
+    /**
      * Scope the query to only active listings.
      *
      * @param  Builder<Listing>  $query
@@ -137,6 +181,7 @@ class Listing extends Model
 
         return [
             'id' => $this->id,
+            'seller_id' => $this->user_id,
             'listing_id' => $this->listing_id,
             'slug' => $this->slug,
             'posted_at' => $this->posted_label ?: ($this->created_at ? 'Posted '.$this->created_at->diffForHumans() : 'Recently posted'),

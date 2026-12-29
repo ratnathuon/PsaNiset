@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Listing;
+use App\Models\Report;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -95,9 +96,18 @@ class MarketplaceController extends Controller
             ->map(fn (Listing $entry): array => $entry->toMarketplaceArray(0))
             ->values();
 
+        $hasOpenReport = auth()->check()
+            ? Report::query()
+                ->where('listing_id', $listing->id)
+                ->where('reporter_id', auth()->id())
+                ->open()
+                ->exists()
+            : false;
+
         return view('marketplace.show', [
             'item' => $listing->toMarketplaceArray(),
             'relatedItems' => $relatedItems,
+            'hasOpenReport' => $hasOpenReport,
         ]);
     }
 }

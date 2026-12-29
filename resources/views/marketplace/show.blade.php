@@ -298,6 +298,54 @@
                         </a>
                     </div>
                 </div>
+
+                @auth
+                    @if (auth()->id() !== $item['seller_id'])
+                        <div class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs">
+                            @if ($hasOpenReport)
+                                <p class="flex items-center gap-2 text-xs font-semibold text-amber-700">
+                                    <x-lucide-flag class="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    <span>You reported this listing (pending admin review).</span>
+                                </p>
+                            @else
+                                <details @if ($errors->has('reason') || $errors->has('report_reason')) open @endif>
+                                    <summary class="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold text-slate-600 transition hover:text-rose-600">
+                                        <x-lucide-flag class="h-4 w-4 shrink-0" aria-hidden="true" />
+                                        <span>Report this listing</span>
+                                    </summary>
+
+                                    <form method="POST" action="{{ route('marketplace.report', $item['slug']) }}" class="mt-3 space-y-2.5">
+                                        @csrf
+                                        <label for="report-reason" class="block text-[11px] font-bold text-slate-700">
+                                            Reason for reporting
+                                        </label>
+                                        <textarea
+                                            id="report-reason"
+                                            name="reason"
+                                            rows="3"
+                                            required
+                                            maxlength="500"
+                                            placeholder="Describe what's wrong with this listing..."
+                                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-rose-400 focus:outline-none"
+                                        >{{ old('reason') }}</textarea>
+                                        @error('reason')
+                                            <p class="text-xs font-semibold text-rose-600">{{ $message }}</p>
+                                        @enderror
+                                        @error('report_reason')
+                                            <p class="text-xs font-semibold text-rose-600">{{ $message }}</p>
+                                        @enderror
+                                        <button
+                                            type="submit"
+                                            class="inline-flex w-full items-center justify-center rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+                                        >
+                                            Submit report
+                                        </button>
+                                    </form>
+                                </details>
+                            @endif
+                        </div>
+                    @endif
+                @endauth
             </aside>
         </div>
 

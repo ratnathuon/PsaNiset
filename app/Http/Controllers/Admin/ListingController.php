@@ -188,12 +188,9 @@ class ListingController extends Controller
             'reason' => ['required', 'string', 'max:500'],
         ]);
 
-        $listing->previous_status = $listing->status;
-        $listing->status = Listing::STATUS_REMOVED;
-        $listing->removed_reason = $validated['reason'];
-        $listing->removed_by = $request->user()->id;
-        $listing->removed_at = now();
-        $listing->save();
+        if (! $listing->removeBy($request->user(), $validated['reason'])) {
+            return back()->with('status', 'This listing is already removed.');
+        }
 
         return redirect()
             ->route('admin.listings.show', $listing)
