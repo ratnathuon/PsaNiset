@@ -30,17 +30,6 @@ class LoginController extends Controller
                 ->onlyInput('email');
         }
 
-        if ($request->user()?->isSuspended()) {
-            Auth::logout();
-
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return back()
-                ->withErrors(['email' => 'Your account has been suspended. Please contact an administrator.'])
-                ->onlyInput('email');
-        }
-
         $request->session()->regenerate();
 
         return redirect()

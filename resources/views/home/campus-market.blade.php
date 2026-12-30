@@ -30,13 +30,72 @@
     </div>
 
     @php
-        $items = \App\Models\Listing::query()
-            ->active()
-            ->where('type', '!=', 'free')
-            ->latest('id')
-            ->take(8)
-            ->get()
-            ->map(fn (\App\Models\Listing $listing): array => $listing->toMarketplaceArray(0));
+        $items = [
+            [
+                'title' => 'Calculus Early Transcendentals',
+                'price' => '$8',
+                'badge' => 'Sale',
+                'campus' => 'RUPP Campus',
+                'category' => 'books',
+                'image' => asset('images/item-calculus.jpg'),
+            ],
+            [
+                'title' => 'Casio fx-991EX Scientific',
+                'price' => '$9',
+                'badge' => 'Sale',
+                'campus' => 'ITC Campus',
+                'category' => 'electronics',
+                'image' => asset('images/item-calculator.jpg'),
+            ],
+            [
+                'title' => 'Lenovo ThinkPad X1 Carbon',
+                'price' => '$350',
+                'badge' => 'Sale',
+                'campus' => 'CADT Campus',
+                'category' => 'electronics',
+                'image' => asset('images/item-laptop.jpg'),
+            ],
+            [
+                'title' => 'Badminton rackets pair',
+                'price' => 'Swap',
+                'badge' => 'Swap',
+                'campus' => 'RUPP Campus',
+                'category' => 'sports',
+                'image' => asset('images/item-badminton.jpg'),
+            ],
+            [
+                'title' => 'Rice cooker 1L',
+                'price' => '$7',
+                'badge' => 'Sale',
+                'campus' => 'NUM Campus',
+                'category' => 'dorm',
+                'image' => asset('images/item-rice-cooker.jpg'),
+            ],
+            [
+                'title' => 'Advance Study Books Set',
+                'price' => '$5',
+                'badge' => 'Sale',
+                'campus' => 'ITC Campus',
+                'category' => 'books',
+                'image' => asset('images/item-study-books.jpg'),
+            ],
+            [
+                'title' => 'Denim jacket size L',
+                'price' => '$6',
+                'badge' => 'Sale',
+                'campus' => 'Norton Campus',
+                'category' => 'clothing',
+                'image' => asset('images/item-denim-jacket.jpg'),
+            ],
+            [
+                'title' => 'Wireless headphones',
+                'price' => 'Swap',
+                'badge' => 'Swap',
+                'campus' => 'AUPP Campus',
+                'category' => 'electronics',
+                'image' => asset('images/item-headphones.jpg'),
+            ],
+        ];
     @endphp
 
     <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -47,7 +106,6 @@
                 :badge="$item['badge']"
                 :campus="$item['campus']"
                 :category="$item['category']"
-                :href="route('marketplace.show', $item['slug'])"
                 :image="$item['image']"
             />
         @endforeach

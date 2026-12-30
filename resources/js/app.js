@@ -4,69 +4,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 document.addEventListener('DOMContentLoaded', () => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const homepage = document.querySelector('[data-homepage]');
-
-    if (homepage && !prefersReducedMotion) {
-        const hero = homepage.querySelector('[data-home-hero]');
-
-        if (hero) {
-            const introItems = Array.from(hero.querySelectorAll('[data-hero-intro]'));
-            const heroImage = hero.querySelector('[data-home-hero-image]');
-
-            gsap.fromTo(
-                introItems,
-                { autoAlpha: 0, y: 18 },
-                { autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.1, ease: 'power2.out', delay: 0.1 }
-            );
-
-            if (heroImage) {
-                gsap.to(heroImage, {
-                    scale: 1.04,
-                    duration: 14,
-                    repeat: -1,
-                    yoyo: true,
-                    ease: 'sine.inOut',
-                });
-            }
-        }
-
-        homepage.querySelectorAll(':scope > section:not([data-home-hero])').forEach((section) => {
-            gsap.fromTo(
-                section,
-                { autoAlpha: 0, y: 20 },
-                {
-                    autoAlpha: 1,
-                    y: 0,
-                    duration: 0.65,
-                    ease: 'power2.out',
-                    scrollTrigger: {
-                        trigger: section,
-                        start: 'top 88%',
-                        once: true,
-                    },
-                }
-            );
-        });
-
-        const handoverImage = homepage.querySelector('[data-home-handover-image]');
-        if (handoverImage) {
-            gsap.to(handoverImage, {
-                y: -7,
-                duration: 2.4,
-                repeat: -1,
-                yoyo: true,
-                ease: 'sine.inOut',
-                scrollTrigger: {
-                    trigger: handoverImage,
-                    start: 'top 90%',
-                    end: 'bottom 10%',
-                    toggleActions: 'play pause resume pause',
-                },
-            });
-        }
-    }
-
     // Mobile menu toggle
     const mobileMenuToggle = document.querySelector('[data-mobile-menu-toggle]');
     const mobileMenu = document.querySelector('[data-mobile-menu]');

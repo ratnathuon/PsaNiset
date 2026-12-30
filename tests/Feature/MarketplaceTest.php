@@ -1,15 +1,8 @@
 <?php
 
-use App\Models\Listing;
-use Database\Seeders\ListingSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
-
-beforeEach(function () {
-    $this->seed(ListingSeeder::class);
-});
+uses(TestCase::class);
 
 test('homepage Open Marketplace button links to marketplace page and cart is hidden', function () {
     $this->get(route('home'))
@@ -60,30 +53,4 @@ test('marketplace filters listings by type, campus, and search query', function 
 
     $this->get(route('marketplace', ['sort' => 'price_desc']))
         ->assertStatus(200);
-});
-
-test('marketplace only shows active listings and hides sold and removed listings', function () {
-    Listing::factory()->sold()->create([
-        'title' => 'Sold Lab Coat',
-        'slug' => 'sold-lab-coat',
-    ]);
-
-    Listing::factory()->removed()->create([
-        'title' => 'Removed Desk Lamp',
-        'slug' => 'removed-desk-lamp',
-    ]);
-
-    $this->get(route('marketplace'))
-        ->assertOk()
-        ->assertSee('Calculus Early Transcendentals')
-        ->assertDontSee('Sold Lab Coat')
-        ->assertDontSee('Removed Desk Lamp');
-});
-
-test('listing seeder is idempotent and sets status and user_id explicitly', function () {
-    $this->seed(ListingSeeder::class);
-
-    expect(Listing::count())->toBe(11)
-        ->and(Listing::active()->count())->toBe(11)
-        ->and(Listing::whereNull('user_id')->count())->toBe(0);
 });

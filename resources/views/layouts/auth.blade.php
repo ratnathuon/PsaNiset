@@ -4,7 +4,6 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>@yield('title', 'PsaNisit — Student Account')</title>
-        <link rel="icon" type="image/jpeg" href="{{ asset('images/PsaNisitLogo.jpg') }}">
 
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])

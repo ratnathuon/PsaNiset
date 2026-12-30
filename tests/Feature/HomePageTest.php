@@ -1,15 +1,10 @@
 <?php
 
-use App\Models\Listing;
-use Database\Seeders\ListingSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(TestCase::class);
 
 test('homepage renders all PsaNisit marketplace sections and local assets exist', function () {
-    $this->seed(ListingSeeder::class);
-
     $response = $this->get('/');
 
     $response->assertStatus(200)
@@ -33,23 +28,4 @@ test('homepage renders all PsaNisit marketplace sections and local assets exist'
     foreach ($images as $image) {
         expect(file_exists(public_path('images/'.$image)))->toBeTrue();
     }
-});
-
-test('homepage hides sold and removed listings from market and free sections', function () {
-    $this->seed(ListingSeeder::class);
-
-    $removed = Listing::where('slug', 'calculus-early-transcendentals')->firstOrFail();
-    $removed->status = Listing::STATUS_REMOVED;
-    $removed->save();
-
-    $removedFree = Listing::where('slug', 'mini-desk-fan-usb')->firstOrFail();
-    $removedFree->status = Listing::STATUS_SOLD;
-    $removedFree->save();
-
-    $this->get('/')
-        ->assertOk()
-        ->assertDontSee('Calculus Early Transcendentals')
-        ->assertDontSee('Mini Desk Fan (USB)')
-        ->assertSee('Casio fx-991EX Scientific')
-        ->assertSee('Foldable study table');
 });
