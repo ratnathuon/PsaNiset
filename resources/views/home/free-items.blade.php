@@ -16,13 +16,29 @@
         </div>
 
         @php
-            $freeItems = \App\Models\Listing::query()
-                ->active()
-                ->where('type', 'free')
-                ->latest('id')
-                ->take(4)
-                ->get()
-                ->map(fn (\App\Models\Listing $listing): array => $listing->toMarketplaceArray(0));
+            $freeItems = [
+                [
+                    'title' => 'Mini Desk Fan (USB)',
+                    'price' => 'Free',
+                    'badge' => 'Free',
+                    'campus' => 'RUPP Campus',
+                    'image' => asset('images/item-desk-fan.jpg'),
+                ],
+                [
+                    'title' => 'General Edu Books Bundle',
+                    'price' => 'Free',
+                    'badge' => 'Free',
+                    'campus' => 'NUM Campus',
+                    'image' => asset('images/item-free-books.jpg'),
+                ],
+                [
+                    'title' => 'Foldable study table',
+                    'price' => 'Free',
+                    'badge' => 'Free',
+                    'campus' => 'ITC Campus',
+                    'image' => asset('images/item-study-table.jpg'),
+                ],
+            ];
         @endphp
 
         <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -32,7 +48,6 @@
                     :price="$item['price']"
                     :badge="$item['badge']"
                     :campus="$item['campus']"
-                    :href="route('marketplace.show', $item['slug'])"
                     :image="$item['image']"
                     :filterable="false"
                 />

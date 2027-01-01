@@ -5,7 +5,7 @@
             Pass along old textbooks, electronics, or dorm gear to fellow students on your campus in under a minute.
         </p>
         <a
-            href="#campus-market"
+            href="{{ route('my.listings.create') }}"
             class="mt-7 inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-xs font-semibold text-[#026B4A] shadow-xs transition hover:bg-emerald-50 sm:text-sm"
         >
             Post your first item

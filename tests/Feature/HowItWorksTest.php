@@ -1,9 +1,8 @@
 <?php
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-uses(TestCase::class, RefreshDatabase::class);
+uses(TestCase::class);
 
 test('homepage navbar links to the how it works page', function () {
     $this->get(route('home'))
@@ -22,7 +21,7 @@ test('how it works page renders all 6 alternating subject-tracking ribbon steps'
         ->assertSee('data-side="left"', false)
         ->assertSee('data-side="right"', false)
         ->assertSee('Step 01')
-        ->assertSee('Verify your student ID')
+        ->assertSee('Create and verify your account')
         ->assertSee('Step 02')
         ->assertSee('Browse or list items')
         ->assertSee('Step 03')

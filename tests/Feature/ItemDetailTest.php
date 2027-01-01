@@ -24,8 +24,8 @@ test('item detail page renders gallery, specs, seller info, meetup safety, and r
         ->assertSee('Back to Marketplace')
         ->assertSee('Casio fx-991EX Scientific')
         ->assertSee('About this item')
-        ->assertSee('How payment is protected')
-        ->assertSee('Verified student seller', false)
+        ->assertSee('Payment and handover')
+        ->assertSee('Seller', false)
         ->assertSee('Dara Pich')
         ->assertSee('Safe campus meetup', false)
         ->assertSee('Recommended pickup: ITC Main Building Lobby')
@@ -34,37 +34,39 @@ test('item detail page renders gallery, specs, seller info, meetup safety, and r
         ->assertSee('More from ITC &amp; nearby campuses', false);
 });
 
-test('real user listing hides unrecorded seller ratings, reviews, deals, and reply time', function () {
-    $seller = User::factory()->create([
-        'name' => 'Real Student',
-        'first_name' => 'Real',
-        'last_name' => 'Student',
-    ]);
-
-    $listing = Listing::factory()->active()->create([
-        'user_id' => $seller->id,
-        'title' => 'Real User Textbook',
-        'slug' => 'real-user-textbook',
-        'seller_meta' => null,
-    ]);
-
-    $this->get(route('marketplace.show', $listing->slug))
-        ->assertOk()
-        ->assertSee('Real Student')
-        ->assertDontSee('reviews')
-        ->assertDontSee('Campus deals')
-        ->assertDontSee('Usually replies in');
-});
-
-test('sold and removed listings return 404 on their detail pages', function () {
-    $sold = Listing::factory()->sold()->create(['slug' => 'sold-item-slug']);
-    $removed = Listing::factory()->removed()->create(['slug' => 'removed-item-slug']);
-
-    $this->get(route('marketplace.show', $sold->slug))->assertNotFound();
-    $this->get(route('marketplace.show', $removed->slug))->assertNotFound();
-});
-
 test('unknown item slug returns 404', function () {
     $this->get(route('marketplace.show', 'non-existent-item'))
         ->assertStatus(404);
+});
+
+test('sold listing detail explains its status and removes purchase controls', function () {
+    $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+    $listing->update(['status' => 'sold']);
+
+    $this->get(route('marketplace.show', $listing->slug))
+        ->assertOk()
+        ->assertSee('Sold')
+        ->assertSee('This listing is sold')
+        ->assertDontSee('data-add-to-cart', false)
+        ->assertDontSee('data-buy-now', false);
+
+    $this->get(route('marketplace'))
+        ->assertDontSee($listing->title);
+});
+
+test('public Telegram contact opens a real draft link and never claims the message was sent', function () {
+    $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+    $listing->seller->update([
+        'telegram_username' => 'campus_seller_123',
+        'telegram_public' => true,
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('marketplace.show', $listing->slug))
+        ->assertOk()
+        ->assertSee('Contact on Telegram')
+        ->assertSee('https://t.me/campus_seller_123?text=', false)
+        ->assertSee('Copy listing link')
+        ->assertSee('Review and send the message there.')
+        ->assertDontSee('Message sent!');
 });

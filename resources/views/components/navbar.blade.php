@@ -34,7 +34,7 @@
                     <div
                         id="navbar-cart-panel"
                         data-cart-panel
-                        class="hidden absolute right-0 z-50 mt-2.5 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
+                        class="hidden absolute right-0 z-50 mt-2.5 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
                     >
                         <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                             <div class="flex items-center gap-2">
@@ -154,11 +154,19 @@
 
                         <div class="py-1.5">
                             <a
-                                href="{{ route('marketplace') }}"
+                                href="{{ route('my.listings.index') }}"
                                 role="menuitem"
                                 class="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold text-[#0F1B2D] transition hover:bg-slate-50"
                             >
                                 <span>My Account &amp; Listings</span>
+                            </a>
+                            <a href="{{ route('my.orders.index') }}" class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                                <x-lucide-receipt-text class="h-4 w-4 text-slate-500" aria-hidden="true" />
+                                <span>My Orders</span>
+                            </a>
+                            <a href="{{ route('my.profile.edit') }}" class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                                <x-lucide-user-round class="h-4 w-4 text-slate-500" aria-hidden="true" />
+                                <span>Contact settings</span>
                             </a>
 
                             <a
@@ -184,7 +192,7 @@
                             </a>
 
                             <a
-                                href="{{ route('home') }}#post-cta"
+                                href="{{ route('my.listings.create') }}"
                                 role="menuitem"
                                 class="flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#006B4F] transition hover:bg-emerald-50/70"
                             >
@@ -278,7 +286,9 @@
                         <p class="truncate text-[11px] text-slate-500">{{ $navUser->email }}</p>
                     </div>
                 </div>
-                <a href="{{ route('marketplace') }}" class="rounded-lg px-3 py-2 font-semibold text-slate-800 hover:bg-slate-50">My Account &amp; Listings</a>
+                <a href="{{ route('my.listings.index') }}" class="rounded-lg px-3 py-2 font-semibold text-slate-800 hover:bg-slate-50">My Account &amp; Listings</a>
+                <a href="{{ route('my.orders.index') }}" class="rounded-lg px-3 py-2 font-semibold text-slate-800 hover:bg-slate-50">My Orders</a>
+                <a href="{{ route('my.profile.edit') }}" class="rounded-lg px-3 py-2 font-semibold text-slate-800 hover:bg-slate-50">Contact settings</a>
                 <a href="{{ route('marketplace') }}" class="flex items-center justify-between rounded-lg px-3 py-2 hover:bg-slate-50">
                     <span>Saved Items</span>
                     <span class="rounded-full bg-[#D7F6E4] px-2 py-0.5 text-xs font-bold text-[#006B4F]">3</span>
@@ -287,7 +297,7 @@
                     <span>Messages</span>
                     <span class="rounded-full bg-[#D7F6E4] px-2 py-0.5 text-xs font-bold text-[#006B4F]">2</span>
                 </a>
-                <a href="{{ route('home') }}#post-cta" class="rounded-lg px-3 py-2 font-semibold text-[#006B4F] hover:bg-emerald-50/70">+ Post New Item</a>
+                <a href="{{ route('my.listings.create') }}" class="rounded-lg px-3 py-2 font-semibold text-[#006B4F] hover:bg-emerald-50/70">+ Post New Item</a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="w-full rounded-lg px-3 py-2 text-left font-semibold text-rose-600 hover:bg-rose-50/70">

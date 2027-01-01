@@ -35,4 +35,20 @@ return [
         ],
     ],
 
+    'bakong' => [
+        'enabled' => env('BAKONG_ENABLED', false),
+        'environment' => env('BAKONG_ENVIRONMENT', 'sit'),
+        'base_url' => env('BAKONG_BASE_URL', env('BAKONG_ENVIRONMENT', 'sit') === 'production'
+            ? 'https://api-bakong.nbc.gov.kh'
+            : 'https://sit-api-bakong.nbc.gov.kh'),
+        'api_token' => env('BAKONG_API_TOKEN'),
+        'merchant_account_id' => env('BAKONG_MERCHANT_ACCOUNT_ID'),
+        'merchant_name' => env('BAKONG_MERCHANT_NAME'),
+        'merchant_city' => env('BAKONG_MERCHANT_CITY'),
+        'merchant_id' => env('BAKONG_MERCHANT_ID'),
+        'acquiring_bank' => env('BAKONG_ACQUIRING_BANK'),
+        'merchant_category_code' => env('BAKONG_MERCHANT_CATEGORY_CODE', '5999'),
+        'qr_expiration_minutes' => env('BAKONG_QR_EXPIRATION_MINUTES', 10),
+    ],
+
 ];

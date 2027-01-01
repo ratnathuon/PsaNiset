@@ -88,6 +88,13 @@
                         {{ $item['description'] }}
                     </p>
 
+                    @if ($item['type'] === 'swap' && $item['swap_wanted'])
+                        <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                            <p class="text-[10px] font-bold tracking-wider text-emerald-800 uppercase">Looking for</p>
+                            <p class="mt-1 text-sm font-semibold text-emerald-950">{{ $item['swap_wanted'] }}</p>
+                        </div>
+                    @endif
+
                     <div class="mt-5 grid gap-3 sm:grid-cols-2">
                         <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-3">
                             <p class="text-[10px] font-bold tracking-wider text-slate-500 uppercase">Category</p>
@@ -125,7 +132,7 @@
                 </section>
             </div>
 
-            {{-- Right Column: Purchase Card + Verified Student Seller --}}
+            {{-- Right Column: Purchase Card + Seller --}}
             <aside class="space-y-5 lg:sticky lg:top-24 lg:col-span-5">
                 {{-- Purchase Card --}}
                 <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs">
@@ -139,6 +146,9 @@
                         <span class="rounded-full bg-[#EFF4FD] px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
                             {{ $item['campus'] }}
                         </span>
+                        <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $item['status'] === 'available' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700' }}">
+                            {{ ucfirst($item['status']) }}
+                        </span>
                     </div>
 
                     <h1 class="mt-4 text-2xl font-bold tracking-tight text-[#0F1B2D] sm:text-3xl">
@@ -150,10 +160,14 @@
                         <span class="text-xs font-medium text-slate-500">{{ $item['retail_note'] }}</span>
                     </div>
 
+                    @if ($item['status'] === 'available')
                     <div class="mt-6 space-y-3">
                         <button
                             type="button"
                             data-add-to-cart
+                            data-item-id="{{ $item['id'] }}"
+                            data-item-seller-id="{{ $item['seller']['id'] }}"
+                            data-item-currency="{{ $item['currency'] }}"
                             data-item-title="{{ $item['title'] }}"
                             data-item-price="{{ $item['price'] }}"
                             data-item-campus="{{ $item['campus'] }}"
@@ -198,22 +212,25 @@
                             </a>
                         </div>
                     </div>
+                    @else
+                    <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-600">
+                        This listing is {{ $item['status'] }} and can no longer be added to your cart.
+                    </div>
+                    @endif
 
                     <div class="mt-5 rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-3">
-                        <p class="text-xs font-bold text-[#0F1B2D]">How payment is protected</p>
+                        <p class="text-xs font-bold text-[#0F1B2D]">Payment and handover</p>
                         <p class="mt-1 text-[11px] leading-relaxed text-slate-600">
-                            1. Pay securely &rarr; 2. Seller confirms &rarr; 3. Meet &amp; inspect &rarr; 4. Confirm received
+                            Agree on a public campus meetup with the seller. Inspect the item and agree on payment directly at handover.
                         </p>
                     </div>
                 </div>
 
-                {{-- Verified Student Seller Card --}}
+                {{-- Seller Card --}}
                 <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs">
                     <div class="flex items-center justify-between gap-2 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                        <span>Verified student seller</span>
-                        @if ($item['seller']['reply_time'])
-                            <span class="font-medium normal-case tracking-normal text-slate-500">{{ $item['seller']['reply_time'] }}</span>
-                        @endif
+                        <span>Seller</span>
+                        <span class="font-medium normal-case tracking-normal text-slate-500">Member since {{ $item['seller']['member_since'] }}</span>
                     </div>
 
                     <div class="mt-4 flex items-center gap-3.5">
@@ -221,131 +238,68 @@
                             {{ $item['seller']['initials'] }}
                         </span>
                         <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h2 class="text-sm font-bold text-[#0F1B2D]">{{ $item['seller']['name'] }}</h2>
-                                <span class="rounded-full bg-[#D7F6E4] px-2 py-0.5 text-[10px] font-bold text-[#006B4F]">
-                                    Verified .edu
-                                </span>
-                            </div>
+                            <h2 class="text-sm font-bold text-[#0F1B2D]">{{ $item['seller']['name'] }}</h2>
                             <p class="mt-0.5 truncate text-xs text-slate-500">{{ $item['seller']['school_year'] }}</p>
                         </div>
                     </div>
 
-                    @if ($item['seller']['rating'] !== null || $item['seller']['deals'] !== null || $item['seller']['member_since'] !== null)
-                        <div class="mt-5 grid grid-cols-3 gap-2.5">
-                            @if ($item['seller']['rating'] !== null)
-                                <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-3 py-2.5">
-                                    <p class="flex items-center gap-1 text-sm font-bold text-[#0F1B2D]">
-                                        <span>{{ $item['seller']['rating'] }}</span>
-                                        <x-lucide-star class="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-                                    </p>
-                                    @if ($item['seller']['reviews'] !== null)
-                                        <p class="text-[10px] text-slate-500">{{ $item['seller']['reviews'] }} reviews</p>
-                                    @endif
-                                </div>
-                            @endif
-
-                            @if ($item['seller']['deals'] !== null)
-                                <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-3 py-2.5">
-                                    <p class="text-sm font-bold text-[#0F1B2D]">{{ $item['seller']['deals'] }}</p>
-                                    <p class="text-[10px] text-slate-500">Campus deals</p>
-                                </div>
-                            @endif
-
-                            @if ($item['seller']['member_since'] !== null)
-                                <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-3 py-2.5">
-                                    <p class="text-sm font-bold text-[#0F1B2D]">{{ $item['seller']['member_since'] }}</p>
-                                    <p class="text-[10px] text-slate-500">Member since</p>
-                                </div>
-                            @endif
+                    <div class="mt-5 grid grid-cols-2 gap-2.5">
+                        <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-3 py-2.5">
+                            <p class="text-sm font-bold text-[#0F1B2D]">{{ $item['seller']['other_listings_count'] }}</p>
+                            <p class="text-[10px] text-slate-500">Other available listings</p>
                         </div>
-                    @endif
+                        <div class="rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] px-3 py-2.5">
+                            <p class="text-sm font-bold text-[#0F1B2D]">{{ $item['campus_code'] }}</p>
+                            <p class="text-[10px] text-slate-500">Pickup campus</p>
+                        </div>
+                    </div>
 
                     <div class="mt-5 space-y-2.5">
-                        <button
-                            type="button"
-                            data-message-seller-toggle
-                            class="flex w-full items-center justify-center rounded-xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-2.5 text-xs font-bold text-[#0F1B2D] transition hover:bg-[#E2ECFA] sm:text-sm"
-                        >
-                            Message seller
-                        </button>
+                        @if ($item['seller']['telegram_public'] && $item['seller']['telegram_username'])
+                            @php
+                                $listingUrl = route('marketplace.show', $item['slug']);
+                                $telegramMessage = 'Hi '.$item['seller']['name'].', is “'.$item['title'].'” still available? '.$listingUrl;
+                                $telegramUrl = 'https://t.me/'.$item['seller']['telegram_username'].'?text='.rawurlencode($telegramMessage);
+                            @endphp
 
-                        <form data-message-seller-form class="hidden space-y-2 rounded-2xl border border-[#DCE6F5] bg-[#EFF4FD] p-3">
-                            <textarea
-                                rows="2"
-                                required
-                                placeholder="Hi {{ $item['seller']['name'] }}, is this still available on campus?"
-                                class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#006B4F] focus:outline-none"
-                            ></textarea>
-                            <div class="flex items-center justify-between gap-2">
-                                <span data-message-seller-feedback class="hidden text-xs font-semibold text-[#006B4F]">
-                                    Message sent!
-                                </span>
-                                <button
-                                    type="submit"
-                                    class="ml-auto rounded-full bg-[#006B4F] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#00553E]"
+                            @if (auth()->user()?->canContactSellers() && auth()->id() !== $item['seller']['id'])
+                                <a
+                                    href="{{ $telegramUrl }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="flex w-full items-center justify-center gap-2 rounded-xl bg-[#229ED9] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#1688BF] sm:text-sm"
                                 >
-                                    Send
+                                    <x-lucide-send class="h-4 w-4" aria-hidden="true" />
+                                    Contact on Telegram
+                                </a>
+                                <button
+                                    type="button"
+                                    data-copy-listing-url="{{ $listingUrl }}"
+                                    class="w-full rounded-xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-2.5 text-xs font-bold text-[#0F1B2D] transition hover:bg-[#E2ECFA] sm:text-sm"
+                                >
+                                    Copy listing link
                                 </button>
-                            </div>
-                        </form>
+                                <p data-copy-listing-feedback role="status" class="hidden text-center text-xs font-semibold text-[#006B4F]">Listing link copied.</p>
+                                <p class="text-center text-[11px] text-slate-500">Telegram opens with a draft. Review and send the message there.</p>
+                            @elseif (auth()->id() === $item['seller']['id'])
+                                <p class="rounded-xl bg-slate-50 px-4 py-3 text-center text-xs text-slate-600">This is your listing.</p>
+                            @elseif (! auth()->check())
+                                <a href="{{ route('login') }}" class="flex w-full items-center justify-center rounded-xl border border-[#DCE6F5] bg-[#EFF4FD] px-4 py-2.5 text-xs font-bold text-[#0F1B2D] hover:bg-[#E2ECFA] sm:text-sm">Sign in to contact seller</a>
+                            @else
+                                <p class="rounded-xl bg-slate-50 px-4 py-3 text-center text-xs text-slate-600">Verify your student account to contact sellers.</p>
+                            @endif
+                        @else
+                            <p class="rounded-xl bg-slate-50 px-4 py-3 text-center text-xs text-slate-600">The seller has not enabled Telegram contact for this listing.</p>
+                        @endif
 
                         <a
-                            href="{{ route('marketplace', ['campus' => $item['campus_code']]) }}"
+                            href="{{ route('marketplace', ['seller' => $item['seller']['id']]) }}"
                             class="flex w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:text-sm"
                         >
                             View seller's other listings ({{ $item['seller']['other_listings_count'] }})
                         </a>
                     </div>
                 </div>
-
-                @auth
-                    @if (auth()->id() !== $item['seller_id'])
-                        <div class="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs">
-                            @if ($hasOpenReport)
-                                <p class="flex items-center gap-2 text-xs font-semibold text-amber-700">
-                                    <x-lucide-flag class="h-4 w-4 shrink-0" aria-hidden="true" />
-                                    <span>You reported this listing (pending admin review).</span>
-                                </p>
-                            @else
-                                <details @if ($errors->has('reason') || $errors->has('report_reason')) open @endif>
-                                    <summary class="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold text-slate-600 transition hover:text-rose-600">
-                                        <x-lucide-flag class="h-4 w-4 shrink-0" aria-hidden="true" />
-                                        <span>Report this listing</span>
-                                    </summary>
-
-                                    <form method="POST" action="{{ route('marketplace.report', $item['slug']) }}" class="mt-3 space-y-2.5">
-                                        @csrf
-                                        <label for="report-reason" class="block text-[11px] font-bold text-slate-700">
-                                            Reason for reporting
-                                        </label>
-                                        <textarea
-                                            id="report-reason"
-                                            name="reason"
-                                            rows="3"
-                                            required
-                                            maxlength="500"
-                                            placeholder="Describe what's wrong with this listing..."
-                                            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-rose-400 focus:outline-none"
-                                        >{{ old('reason') }}</textarea>
-                                        @error('reason')
-                                            <p class="text-xs font-semibold text-rose-600">{{ $message }}</p>
-                                        @enderror
-                                        @error('report_reason')
-                                            <p class="text-xs font-semibold text-rose-600">{{ $message }}</p>
-                                        @enderror
-                                        <button
-                                            type="submit"
-                                            class="inline-flex w-full items-center justify-center rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
-                                        >
-                                            Submit report
-                                        </button>
-                                    </form>
-                                </details>
-                            @endif
-                        </div>
-                    @endif
-                @endauth
             </aside>
         </div>
 

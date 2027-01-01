@@ -1,5 +1,8 @@
 @props([
     'title',
+    'listingId' => null,
+    'sellerId' => null,
+    'currency' => 'USD',
     'price',
     'badge' => 'Sale',
     'campus',
@@ -8,7 +11,7 @@
     'href' => '',
     'campusCode' => '',
     'condition' => 'Good',
-    'seller' => 'Verified Student',
+    'seller' => 'Campus seller',
     'pickupSpot' => '',
     'retail' => '',
     'filterable' => true,
@@ -70,10 +73,15 @@
             <span class="truncate">{{ $campus }}</span>
         </div>
 
+        <span class="text-[11px] font-semibold text-emerald-700">Available</span>
+
         @if ($showCartButton)
             <button
                 type="button"
                 data-add-to-cart
+                data-item-id="{{ $listingId }}"
+                data-item-seller-id="{{ $sellerId }}"
+                data-item-currency="{{ $currency }}"
                 data-item-title="{{ $title }}"
                 data-item-price="{{ $price }}"
                 data-item-campus="{{ $campus }}"
