@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Listing;
+use App\Models\Report;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -78,7 +79,8 @@ class MarketplaceController extends Controller
     public function show(string $slug): View
     {
         $listing = Listing::query()
-            ->whereNotIn('status', ['draft', 'archived'])
+            ->whereNotIn('status', ['draft', 'archived', Listing::STATUS_REMOVED])
+            ->whereHas('seller', fn (Builder $sellerQuery) => $sellerQuery->whereNull('suspended_at'))
             ->with(['seller', 'photos'])
             ->where('slug', $slug)
             ->firstOrFail();
@@ -95,6 +97,11 @@ class MarketplaceController extends Controller
         return view('marketplace.show', [
             'item' => $this->toViewData($listing, true),
             'relatedItems' => $relatedListings->map(fn (Listing $relatedListing): array => $this->toViewData($relatedListing))->values(),
+            'hasOpenReport' => auth()->check() && Report::query()
+                ->where('listing_id', $listing->getKey())
+                ->where('reporter_id', auth()->id())
+                ->open()
+                ->exists(),
         ]);
     }
 

@@ -168,6 +168,12 @@
                                 <x-lucide-user-round class="h-4 w-4 text-slate-500" aria-hidden="true" />
                                 <span>Contact settings</span>
                             </a>
+                            @if ($navUser->role === 'admin')
+                                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                                    <x-lucide-shield-check class="h-4 w-4 text-slate-500" aria-hidden="true" />
+                                    <span>Admin Dashboard</span>
+                                </a>
+                            @endif
 
                             <a
                                 href="{{ route('marketplace') }}"

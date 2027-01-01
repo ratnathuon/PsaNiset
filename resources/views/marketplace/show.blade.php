@@ -130,6 +130,29 @@
                         {{ $item['pickup_tip'] }}
                     </p>
                 </section>
+
+                @if (auth()->check() && auth()->id() !== $item['seller']['id'] && $item['status'] === 'available')
+                    <section class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs">
+                        <h2 class="text-sm font-bold text-slate-900">Listing concern?</h2>
+                        @if ($hasOpenReport)
+                            <p class="mt-2 text-sm text-slate-600">You reported this listing. An admin will review it.</p>
+                        @else
+                            <form method="POST" action="{{ route('marketplace.report', $item['slug']) }}" class="mt-3 space-y-3">
+                                @csrf
+                                <label for="report-reason" class="block text-xs font-semibold text-slate-700">Tell us why this listing should be reviewed</label>
+                                <textarea id="report-reason" name="reason" rows="3" maxlength="500" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#026B4A] focus:outline-none">{{ old('reason') }}</textarea>
+                                @error('reason')
+                                    <p class="text-xs font-semibold text-rose-600">{{ $message }}</p>
+                                @enderror
+                                @error('report_reason')
+                                    <p class="text-xs font-semibold text-rose-600">{{ $message }}</p>
+                                @enderror
+                                <button type="submit" class="rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">Report this listing</button>
+                            </form>
+                        @endif
+                    </section>
+                @endif
+
             </div>
 
             {{-- Right Column: Purchase Card + Seller --}}

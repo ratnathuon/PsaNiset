@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ListingController as AdminListingController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -7,6 +11,7 @@ use App\Http\Controllers\ListingController;
 use App\Http\Controllers\MarketplaceController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SellerProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,7 +31,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'not_suspended'])->group(function () {
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
         ->middleware(['signed', 'throttle:6,1'])
@@ -45,6 +50,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::post('/orders/{order}/payments/bakong', [PaymentController::class, 'start'])->name('payments.bakong.start');
     Route::get('/orders/{order}/payments/bakong/status', [PaymentController::class, 'status'])->name('payments.bakong.status');
+    Route::post('/marketplace/{slug}/report', [ReportController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('marketplace.report');
 
     Route::get('/my/listings', [ListingController::class, 'index'])->name('my.listings.index');
     Route::get('/my/listings/create', [ListingController::class, 'create'])->name('my.listings.create');
@@ -54,5 +62,24 @@ Route::middleware('auth')->group(function () {
     Route::patch('/my/listings/{listing}/sold', [ListingController::class, 'markSold'])->name('my.listings.sold');
     Route::delete('/my/listings/{listing}', [ListingController::class, 'destroy'])->name('my.listings.destroy');
 
-    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
+        Route::patch('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
+        Route::patch('/users/{user}/reactivate', [AdminUserController::class, 'reactivate'])->name('users.reactivate');
+
+        Route::get('/listings', [AdminListingController::class, 'index'])->name('listings.index');
+        Route::get('/listings/{listing}', [AdminListingController::class, 'show'])->name('listings.show');
+        Route::get('/listings/{listing}/edit', [AdminListingController::class, 'edit'])->name('listings.edit');
+        Route::put('/listings/{listing}', [AdminListingController::class, 'update'])->name('listings.update');
+        Route::patch('/listings/{listing}/remove', [AdminListingController::class, 'remove'])->name('listings.remove');
+        Route::patch('/listings/{listing}/restore', [AdminListingController::class, 'restore'])->name('listings.restore');
+
+        Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
+        Route::patch('/reports/{report}/dismiss', [AdminReportController::class, 'dismiss'])->name('reports.dismiss');
+        Route::patch('/reports/{report}/remove-listing', [AdminReportController::class, 'removeListing'])->name('reports.remove-listing');
+    });
 });
+
+Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');

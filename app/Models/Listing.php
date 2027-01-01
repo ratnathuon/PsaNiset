@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Database\Factories\ListingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -32,6 +35,9 @@ use Illuminate\Support\Str;
 ])]
 class Listing extends Model
 {
+    /** @use HasFactory<ListingFactory> */
+    use HasFactory;
+
     /** @var array<string, string> */
     public const array CATEGORIES = [
         'books' => 'Books & Study',
@@ -69,6 +75,12 @@ class Listing extends Model
     /** @var list<string> */
     public const array CONDITIONS = ['New', 'Like new', 'Good', 'Fair', 'Gently used'];
 
+    public const string STATUS_ACTIVE = 'available';
+
+    public const string STATUS_SOLD = 'sold';
+
+    public const string STATUS_REMOVED = 'removed';
+
     protected static function booted(): void
     {
         static::creating(function (Listing $listing): void {
@@ -93,6 +105,7 @@ class Listing extends Model
         return [
             'price_minor' => 'integer',
             'published_at' => 'datetime',
+            'removed_at' => 'datetime',
         ];
     }
 
@@ -100,6 +113,18 @@ class Listing extends Model
     public function seller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->seller();
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function removedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'removed_by');
     }
 
     /** @return HasMany<ListingPhoto, $this> */
@@ -114,9 +139,76 @@ class Listing extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    /** @return HasMany<Report, $this> */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class);
+    }
+
+    public function getListingIdAttribute(): string
+    {
+        return '#PSN-'.str_pad((string) $this->getKey(), 4, '0', STR_PAD_LEFT);
+    }
+
+    public function getPriceAttribute(): string
+    {
+        return match ($this->type) {
+            'free' => 'Free',
+            'swap' => 'Swap',
+            default => $this->currency === 'KHR'
+                ? '៛'.number_format((int) $this->price_minor)
+                : '$'.number_format(((int) $this->price_minor) / 100, ((int) $this->price_minor) % 100 === 0 ? 0 : 2),
+        };
+    }
+
+    public function removeBy(User $admin, string $reason): bool
+    {
+        $now = now();
+
+        $removed = DB::transaction(function () use ($admin, $reason, $now): bool {
+            $listing = static::query()->lockForUpdate()->findOrFail($this->getKey());
+
+            if ($listing->status === self::STATUS_REMOVED) {
+                return false;
+            }
+
+            $listing->previous_status = $listing->status;
+            $listing->status = self::STATUS_REMOVED;
+            $listing->removed_reason = $reason;
+            $listing->removed_by = $admin->getKey();
+            $listing->removed_at = $now;
+            $listing->save();
+
+            $listing->reports()
+                ->open()
+                ->update([
+                    'status' => Report::STATUS_ACTIONED,
+                    'reviewed_by' => $admin->getKey(),
+                    'reviewed_at' => $now,
+                    'resolution_note' => $reason,
+                ]);
+
+            return true;
+        });
+
+        if ($removed) {
+            $this->refresh();
+        }
+
+        return $removed;
+    }
+
     /** @param Builder<Listing> $query */
     public function scopeAvailable(Builder $query): void
     {
-        $query->where('status', 'available')->whereNotNull('published_at');
+        $query->where('status', self::STATUS_ACTIVE)
+            ->whereNotNull('published_at')
+            ->whereHas('seller', fn (Builder $sellerQuery) => $sellerQuery->whereNull('suspended_at'));
+    }
+
+    /** @param Builder<Listing> $query */
+    public function scopeActive(Builder $query): void
+    {
+        $this->scopeAvailable($query);
     }
 }
