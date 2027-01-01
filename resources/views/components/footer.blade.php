@@ -20,7 +20,7 @@
                     <li><a href="{{ route('marketplace') }}" class="transition hover:text-[#026B4A]">Campus market</a></li>
                     <li><a href="{{ route('marketplace', ['type' => 'free']) }}" class="transition hover:text-[#026B4A]">Free items</a></li>
                     <li><a href="{{ route('home') }}#categories" class="transition hover:text-[#026B4A]">Categories</a></li>
-                    <li><a href="{{ route('home') }}#post-cta" class="transition hover:text-[#026B4A]">Post an item</a></li>
+                    <li><a href="{{ route('my.listings.create') }}" class="transition hover:text-[#026B4A]">Post an item</a></li>
                 </ul>
             </div>
 

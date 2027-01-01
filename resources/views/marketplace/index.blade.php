@@ -14,7 +14,7 @@
                         Browse campus listings
                     </h1>
                     <p class="mt-2.5 text-sm leading-relaxed text-emerald-100/85">
-                        Buy, swap, or claim free essentials posted by verified students across Cambodian universities.
+                        Buy, swap, or claim free essentials shared by students across Cambodian universities.
                     </p>
                 </div>
 
@@ -188,6 +188,9 @@
                 @foreach ($items as $item)
                     <x-item-card
                         :title="$item['title']"
+                        :listing-id="$item['id']"
+                        :seller-id="$item['seller']['id']"
+                        :currency="$item['currency']"
                         :price="$item['price']"
                         :badge="$item['badge']"
                         :campus="$item['campus']"
@@ -220,17 +223,23 @@
             </div>
         @endif
 
+        @if ($items->hasPages())
+            <nav class="mt-8" aria-label="Marketplace listing pages">
+                {{ $items->links() }}
+            </nav>
+        @endif
+
         {{-- Bottom Marketplace Callout --}}
         <div class="mt-12 flex flex-col items-start justify-between gap-4 rounded-3xl bg-[#D7F6E4] p-6 sm:flex-row sm:items-center sm:p-8">
             <div>
                 <p class="text-[11px] font-semibold tracking-[0.18em] text-[#026B4A] uppercase">Sell or share</p>
                 <h2 class="mt-1 text-xl font-bold tracking-tight text-slate-900">Have textbooks or dorm gear to pass on?</h2>
-                <p class="mt-1 text-sm text-slate-600">List directly to verified classmates on your campus with only 1.5% fees.</p>
+                <p class="mt-1 text-sm text-slate-600">Pass useful items on to fellow students at your campus.</p>
             </div>
 
             @auth
                 <a
-                    href="{{ route('home') }}#post-cta"
+                    href="{{ route('my.listings.create') }}"
                     class="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#026B4A] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#02553B] sm:text-sm"
                 >
                     <x-lucide-plus class="h-4 w-4" aria-hidden="true" />

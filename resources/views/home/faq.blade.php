@@ -12,12 +12,12 @@
                     'answer' => 'PsaNisit is built for university and college students across Cambodia, including RUPP, ITC, NUM, AUPP, CADT, Norton, and partner campuses.',
                 ],
                 [
-                    'question' => 'How do student IDs get verified?',
-                    'answer' => 'Upload a photo of your current university ID card or sign up with your official campus email. Verification usually finishes within a few hours.',
+                    'question' => 'How does student verification work?',
+                    'answer' => 'Verify access to your school email first. Student identity is reviewed separately by a marketplace administrator; there is no student ID upload form yet. You can browse while review is pending, but trading features require verification.',
                 ],
                 [
                     'question' => 'How do payments and meetups work?',
-                    'answer' => 'Buyers and sellers meet on campus at a public location, inspect the item together, and settle directly via cash or ABA transfer—no online escrow fees.',
+                    'answer' => 'The default flow is an in-person public campus meetup, where both students inspect the item and settle directly. A Bakong KHQR option appears only when SIT/production merchant settings are enabled; the server confirms payment status before handover.',
                 ],
                 [
                     'question' => 'Are free items really free?',

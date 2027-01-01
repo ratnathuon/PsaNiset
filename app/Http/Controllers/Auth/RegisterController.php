@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -56,11 +57,12 @@ class RegisterController extends Controller
         ]);
 
         Auth::login($user);
+        event(new Registered($user));
 
         $request->session()->regenerate();
 
         return redirect()
-            ->route('home')
-            ->with('status', 'Your PsaNisit student account is ready!');
+            ->route('verification.notice')
+            ->with('status', 'Account created. A verification email is being sent. Verify your school email to unlock marketplace transactions.');
     }
 }

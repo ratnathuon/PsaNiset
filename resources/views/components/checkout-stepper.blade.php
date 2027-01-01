@@ -6,8 +6,8 @@
     $steps = [
         1 => ['label' => 'Cart', 'route' => route('cart')],
         2 => ['label' => 'Checkout & Meetup', 'route' => route('checkout')],
-        3 => ['label' => 'Payment', 'route' => route('checkout.payment')],
-        4 => ['label' => 'Confirmed', 'route' => route('checkout.confirmed')],
+        3 => ['label' => 'Seller response', 'route' => route('marketplace')],
+        4 => ['label' => 'Meetup', 'route' => route('marketplace')],
     ];
 @endphp
 
