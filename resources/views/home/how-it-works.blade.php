@@ -6,11 +6,11 @@
 
     @php
         $steps = [
-            ['step' => 'Step 01', 'title' => 'Available', 'description' => 'Browse verified student listings on your campus by price, swap, or free.', 'icon' => 'tag'],
-            ['step' => 'Step 02', 'title' => 'Request', 'description' => 'Send a quick offer, swap proposal, or pickup request directly in app.', 'icon' => 'send'],
+            ['step' => 'Step 01', 'title' => 'Available', 'description' => 'Browse campus listings by price, swap, or free.', 'icon' => 'tag'],
+            ['step' => 'Step 02', 'title' => 'Contact seller', 'description' => 'Use the seller’s public Telegram contact when available, or request a reservation for listed items.', 'icon' => 'send'],
             ['step' => 'Step 03', 'title' => 'Reserved', 'description' => 'Seller accepts and holds the item for you with a clear campus pickup slot.', 'icon' => 'bookmark'],
             ['step' => 'Step 04', 'title' => 'Meet up', 'description' => 'Meet at a public campus spot during the day to inspect the item in person.', 'icon' => 'users'],
-            ['step' => 'Step 05', 'title' => 'Completed', 'description' => 'Pay cash or ABA in person, confirm the handover, and rate your peer.', 'icon' => 'check'],
+            ['step' => 'Step 05', 'title' => 'Completed', 'description' => 'Agree on payment or swap details and confirm the handover in the order. Both students must confirm.', 'icon' => 'check'],
         ];
     @endphp
 

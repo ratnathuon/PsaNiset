@@ -1,8 +1,15 @@
 <?php
 
+use App\Models\Listing;
+use Database\Seeders\ListingSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-uses(TestCase::class);
+uses(TestCase::class, RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed(ListingSeeder::class);
+});
 
 test('homepage Open Marketplace button links to marketplace page and cart is hidden', function () {
     $this->get(route('home'))
@@ -13,6 +20,7 @@ test('homepage Open Marketplace button links to marketplace page and cart is hid
 });
 
 test('marketplace page hides Open Marketplace button, places cart before language button, and renders Add to cart', function () {
+    $listingId = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->value('id');
     $response = $this->get(route('marketplace'));
 
     $response->assertStatus(200)
@@ -24,6 +32,10 @@ test('marketplace page hides Open Marketplace button, places cart before languag
         ->assertSee('max-h-[207px]', false)
         ->assertSee('Proceed to Checkout')
         ->assertSee('View Full Cart')
+        ->assertSee('aria-controls="mobile-nav"', false)
+        ->assertSee('aria-expanded="false"', false)
+        ->assertSee('w-[min(20rem,calc(100vw-2rem))]', false)
+        ->assertSee('data-item-id="'.$listingId.'"', false)
         ->assertSee('Add to cart');
 
     $html = $response->getContent();
@@ -53,4 +65,38 @@ test('marketplace filters listings by type, campus, and search query', function 
 
     $this->get(route('marketplace', ['sort' => 'price_desc']))
         ->assertStatus(200);
+});
+
+test('marketplace paginates results and keeps filters when moving between pages', function () {
+    $template = Listing::query()->available()->firstOrFail();
+    foreach (range(1, 25) as $index) {
+        $copy = $template->replicate();
+        $copy->slug = 'pagination-item-'.$index;
+        $copy->title = 'Pagination Item '.$index;
+        $copy->save();
+    }
+
+    $this->get(route('marketplace', ['q' => 'Pagination Item']))
+        ->assertOk()
+        ->assertSee('Pagination Item 25')
+        ->assertSee('page=2', false)
+        ->assertSee('q=Pagination', false);
+
+    $this->get(route('marketplace', ['q' => 'Pagination Item', 'page' => 2]))
+        ->assertOk()
+        ->assertSee('Pagination Item 1')
+        ->assertDontSee('Pagination Item 25');
+});
+
+test('seller can mark an available listing sold and it disappears from marketplace browse', function () {
+    $listing = Listing::query()->where('slug', 'casio-fx-991ex-scientific')->firstOrFail();
+
+    $this->actingAs($listing->seller)
+        ->patch(route('my.listings.sold', $listing))
+        ->assertRedirect(route('my.listings.index'));
+
+    expect($listing->fresh()->status)->toBe('sold');
+
+    $this->get(route('marketplace'))
+        ->assertDontSee($listing->title);
 });

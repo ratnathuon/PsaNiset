@@ -22,7 +22,7 @@
             </h1>
 
             <p class="mt-4 max-w-xl text-sm leading-relaxed text-emerald-50/90 sm:text-base">
-                Buy, sell, swap, or give away textbooks, electronics, and dorm essentials with verified students on your campus.
+                Browse and share textbooks, electronics, and dorm essentials with students on your campus. Trading requires student verification.
             </p>
 
             <form

@@ -2,7 +2,7 @@
 
 @section('title', 'Log in — PsaNisit')
 @section('aside-heading', 'Welcome back to your campus market.')
-@section('aside-description', 'Sign in with your school email to message verified peers, save listings, and manage your campus items.')
+@section('aside-description', 'Sign in with your school email to browse listings and manage your account. Trading features require student verification.')
 
 @section('content')
     <div>
@@ -16,6 +16,8 @@
             {{ session('status') }}
         </div>
     @endif
+
+    <x-validation-summary />
 
     <form method="POST" action="{{ route('login.store') }}" class="mt-6 space-y-5">
         @csrf
